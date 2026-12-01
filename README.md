@@ -7,5 +7,6 @@ This repository contains documentation snippets, sample configuration and other 
 # Overview
 The repository has the following structure:
 
+* `CONFIGURATION.md` - Helm chart configuration
 * `examples` - contains sample configuration for helm chart deployments (code snippets)
 * `zeiss_piweb_release.gpg` - public key to verify the helm chart signature
