@@ -6,366 +6,2331 @@ Note:
 
 ## Values
 
-### Scheduling
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| affinity | object | `{}` | Pod affinity/anti-affinity rules |
-| nodeSelector | object | `{}` | Node selector for pod scheduling |
-| tolerations | list | `[]` | Tolerations for pod scheduling |
-
-### Common parameters
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| fullnameOverride | string | `""` | Override the full release name |
-| nameOverride | string | `""` | Override the name of the release. If value is empty, the release name will be used as the default. |
-| podAnnotations | object | `{}` | Additional annotations to add to the pod |
-| podLabels | object | `{}` | Additional labels to add to the pod |
-
-### Gateway API parameters
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| gatewayAPI.licensingHttpRoute.annotations | object | `{}` | Additional annotations for the licensing HTTPRoute resource |
-| gatewayAPI.licensingHttpRoute.enabled | bool | `true` | Enable Gateway API HTTPRoute for the PiWeb Server licensing |
-| gatewayAPI.licensingHttpRoute.hostnames | list | `["licensing-{{ .Values.global.domainName }}"]` | List of hostnames to match for the PiWeb Server licensing |
-| gatewayAPI.licensingHttpRoute.parentRefs | list | `[{"name":"traefik-gateway","namespace":"traefik","sectionName":"websecure"}]` | References to the parent Gateways this Route is attached to |
-| gatewayAPI.licensingHttpRoute.rules | list | `[{"filters":[{"requestHeaderModifier":{"set":[{"name":"X-Forwarded-Proto","value":"https"}]},"type":"RequestHeaderModifier"}],"matches":[{"path":{"type":"PathPrefix","value":"/"}}]}]` | HTTPRoute rules determine how requests are routed to the PiWeb Server licensing based on specified matches (e.g., path, headers). |
-| gatewayAPI.serverHttpRoute.annotations | object | `{}` | Additional annotations for the HTTPRoute resource |
-| gatewayAPI.serverHttpRoute.enabled | bool | `true` | Enable Gateway API HTTPRoute for the PiWeb Server |
-| gatewayAPI.serverHttpRoute.hostnames | list | `["{{ .Values.global.domainName }}"]` | List of hostnames to match |
-| gatewayAPI.serverHttpRoute.parentRefs | list | `[{"name":"traefik-gateway","namespace":"traefik","sectionName":"websecure"}]` | References to the parent Gateways this Route is attached to |
-| gatewayAPI.serverHttpRoute.rules | list | `[{"filters":[{"requestHeaderModifier":{"set":[{"name":"X-Forwarded-Proto","value":"https"}]},"type":"RequestHeaderModifier"}],"matches":[{"path":{"type":"PathPrefix","value":"/"}}]}]` | HTTPRoute rules determine how requests are routed to the PiWeb Server based on specified matches (e.g., path, headers).  |
-
-### Global parameters
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| global.domainName | string | `"piweb.local"` | DNS host name for PiWeb Server. Host names for other services, e.g. licensing, RabbitMQ and Keycloak, are derived from this using prefixes. |
-| global.imagePullSecrets | list | `[{"name":"zeiss-piweb-registry"}]` | Configure the image pull kubernetes secrets used to fetch images from the PiWeb container registry  |
-| global.persistence.storageClassName | string | `""` | Kubernetes storage class to use for PersistentVolumeClaims. Leave empty ("") to use the cluster's default storage class. |
-
-### PiWeb Server image configuration
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| image.licensingRepository | string | `"zeiss/com/piweb/server/licensing/cli"` | The container image repository path for the PiWeb Server licensing |
-| image.pullPolicy | string | `"IfNotPresent"` | The image pull policy. Allowed values are IfNotPresent, Always, or Never |
-| image.registry | string | `"piwebprod.azurecr.io"` | The container registry url |
-| image.serverRepository | string | `"zeiss/com/piweb/server/cli"` | The container image repository path for the PiWeb Server |
-| image.tag | string | `""` | The image tag. If value is empty, the default is the chart appVersion. |
-
-### Embedded Keycloak server parameters
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| keycloak.containerSecurityContext.readOnlyRootFilesystem | bool | `true` | Mount root container filesystem as read-only or not |
-| keycloak.containerSecurityContext.runAsGroup | int | `65532` | Group ID for the Keycloak container |
-| keycloak.containerSecurityContext.runAsNonRoot | bool | `true` | Configure the container to run as a non-root user or not |
-| keycloak.containerSecurityContext.runAsUser | int | `65532` | User ID for the Keycloak container |
-| keycloak.database.cidr | string | `""` | CIDR of the database server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled. |
-| keycloak.database.existingSecret | string | `"keycloak-database-secret"` | The name of the Kubernetes secret holding Keycloak database credentials.  |
-| keycloak.database.host | string | `""` | The hostname of the database server.  This should match the service name of the database server if deployed within the same namespace.  |
-| keycloak.database.jdbcParams | string | `"sendStringParametersAsUnicode=false;encrypt=true;loginTimeout=30;"` | Additional JDBC parameters for the database connection.  |
-| keycloak.database.name | string | `"keycloak"` | The name of the database to use for Keycloak.  |
-| keycloak.database.port | string | `"1433"` | The port number to connect to the database server.  This should match the service port of the database server if deployed within the same namespace. |
-| keycloak.database.secretKeys.passwordKey | string | `"keycloak-db-password"` | The key within the Kubernetes secret that contains the Keycloak database password.  |
-| keycloak.database.secretKeys.usernameKey | string | `"keycloak-db-username"` | The key within the Kubernetes secret that contains the Keycloak database username.  |
-| keycloak.database.trustServerCertificate | bool | `false` | Flag to enable ot disable TLS certificate validation for the Keycloak database connection. Set to true is not recommended for production. |
-| keycloak.database.type | string | `"mssql"` | The type of the database to use for Keycloak.  The default is set to 'mssql', which means that Keycloak will use a Microsoft SQL Server database.  |
-| keycloak.dbpassword | string | `""` | The password for the Keycloak database |
-| keycloak.dbusername | string | `""` | The username for the Keycloak database |
-| keycloak.enabled | bool | `true` | Flag to deploy an Keycloak server into the same namespace Set this to false if you already have a centrally managed identity provider somewhere else |
-| keycloak.features.disabled | list | `["admin"]` | Admin UI should be disabled for security reasons when used in production |
-| keycloak.gatewayAPI.httpRoute.enabled | bool | `true` | Enable Gateway API HTTPRoute for the Keycloak server |
-| keycloak.gatewayAPI.httpRoute.hostnames | list | `["keycloak-{{ .Values.global.domainName }}"]` | List of hostnames to match for the Keycloak server. For production use, it is recommended to set this |
-| keycloak.gatewayAPI.httpRoute.parentRefs | list | `[{"name":"traefik-gateway","namespace":"traefik","sectionName":"websecure"}]` | References to the parent Gateways this Route is attached to |
-| keycloak.gatewayAPI.httpRoute.rules | list | `[{"matches":[{"path":{"type":"PathPrefix","value":"/"}}]}]` | HTTPRoute rules determine how requests are routed to the Keycloak server based on specified matches (e.g., path, headers).  |
-| keycloak.global.imagePullSecrets | list | `[]` | The image pull secrets for the Keycloak server container. |
-| keycloak.global.imageRegistry | string | `""` | The image container registry for the Keycloak server container. |
-| keycloak.image | object | `""` | The Keycloak image configuration |
-| keycloak.image.imagePullPolicy | string | `"IfNotPresent"` | The image pull policy. Allowed values are IfNotPresent, Always, or Never |
-| keycloak.image.registry | string | `"dhi.io"` | The container registry url |
-| keycloak.image.repository | string | `"keycloak"` | The container image repository path |
-| keycloak.image.tag | string | `"26.x.x"` | The image tag |
-| keycloak.ingress.enabled | bool | `false` | Flag to enable or disable the creation of an Ingress resource for the Keycloak server.  |
-| keycloak.keycloak.adminUser | string | `"kcadmin"` | The username for the Keycloak admin user.  |
-| keycloak.keycloak.existingSecret | string | `"keycloak-admin"` | The name of the kubernetes secret holding the password for the Keycloak admin user.  |
-| keycloak.keycloak.extraArgs | list | `["--event-metrics-user-enabled=true","--event-metrics-user-tags=realm,idp,clientId","--http-metrics-histograms-enabled=true"]` | Additional arguments to pass to the Keycloak startup command.  These enable user event metrics (login, register, token) and HTTP histogram metrics. |
-| keycloak.keycloak.hostname | string | `"keycloak-{{ .Values.global.domainName }}"` | The hostname under which the Keycloak server will be accessible.  |
-| keycloak.keycloak.production | bool | `true` | Production mode should be enabled for production deployments. |
-| keycloak.keycloak.proxyHeaders | string | `"xforwarded"` | Proxy headers to use for the Keycloak server.  This is relevant if the Keycloak server is running behind a reverse proxy (e.g., Traefik) that terminates TLS connections and forwards requests to Keycloak.  |
-| keycloak.keycloak.secretKeys.adminPasswordKey | string | `"admin-password"` | The key within the Kubernetes secret that contains the Keycloak admin username.  |
-| keycloak.mariadb.enabled | bool | `false` | Set this to false if you do not want to deploy an embedded MariaDB database for Keycloak.  |
-| keycloak.metrics.enabled | bool | `true` | Flag to enable or disable exposing Keycloak metrics. |
-| keycloak.metrics.serviceMonitor.additionalLabels.monitoring | string | `"prometheus"` | Labels added to the ServiceMonitor. Must include 'monitoring: prometheus' so the Prometheus operator discovers it. |
-| keycloak.metrics.serviceMonitor.enabled | bool | `true` | Flag to enable or disable creation of a ServiceMonitor for Prometheus scraping. |
-| keycloak.podSecurityContext.fsGroup | int | `65532` | Group ID for the volumes of the pod. |
-| keycloak.postgres.enabled | bool | `false` | Set this to false if you do not want to deploy an embedded PostgreSQL database for Keycloak.  |
-| keycloak.realm.existingSecret | string | `"keycloak-realm"` | The name of the existing Kubernetes secret that contains the Keycloak realm configuration in JSON format (key: realm.json) |
-| keycloak.realm.import | bool | `true` | Flag to enable or disable the import of a Keycloak realm configuration for PiWeb. |
-| keycloak.realm.importNonInteractiveClient | bool | `false` | Imports an additional non-interactive OIDC client during realm import for testing purpose |
-| keycloak.realm.smtp.cidr | string | `""` | CIDR of the SMTP server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled. |
-| keycloak.realm.smtp.emailSender | string | `""` | The sender address when sending mails |
-| keycloak.realm.smtp.enableSsl | bool | `false` | Flag indicating whether the communication with the SMTP server has to be secured using SSL |
-| keycloak.realm.smtp.enableStartTls | bool | `true` | Flag indicating whether the communication with the SMTP server has to be secured using StartTLS |
-| keycloak.realm.smtp.password | string | `""` | The password used to authenticate against the SMTP server |
-| keycloak.realm.smtp.serverName | string | `""` | The hostname of the SMTP server used to send emails |
-| keycloak.realm.smtp.serverPort | int | `587` | The port of the SMTP server |
-| keycloak.realm.smtp.username | string | `""` | The username used to authenticate against the SMTP server |
-| keycloak.resources.limits | object | `{"memory":"2Gi"}` | Specify minimum and maximum resources for the Keycloak Server. See https://www.keycloak.org/high-availability/multi-cluster/concepts-memory-and-cpu-sizing for further information. |
-| keycloak.resources.limits.memory | string | `"2Gi"` | The maximum memory resources |
-| keycloak.resources.requests.cpu | string | `"250m"` | The minimum vCPU resources |
-| keycloak.resources.requests.memory | string | `"1256Mi"` | The minimum memory resources |
-
-### PiWeb Server Security Context
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| licensingContainerSecurityContext.allowPrivilegeEscalation | bool | `false` | Enable or Disable container privilege escalation |
-| licensingContainerSecurityContext.readOnlyRootFilesystem | bool | `false` | Mount root container filesystem as read-only or not (the licensing container requires a writeable host system) |
-| licensingContainerSecurityContext.runAsNonRoot | bool | `false` | Configure the container to run as a non-root user or not |
-| licensingContainerSecurityContext.runAsUser | int | `0` | User ID for the container (the licensing container requires administrator privileges with root user 0) |
-| podSecurityContext.fsGroup | int | `65532` | Group ID for the volumes of the pod. Must match the uid of the user running the PiWeb pod. |
-| serverContainerSecurityContext.allowPrivilegeEscalation | bool | `false` | Enable or Disable container privilege escalation |
-| serverContainerSecurityContext.readOnlyRootFilesystem | bool | `true` | Mount root container filesystem as read-only or not |
-| serverContainerSecurityContext.runAsNonRoot | bool | `true` | Configure the container to run as a non-root user or not |
-| serverContainerSecurityContext.runAsUser | int | `65532` | User ID for the container (must match PiWeb user: 65532 for dhi base image) |
-| serverContainerSecurityContext.seccompProfile.type | string | `"RuntimeDefault"` | Seccomp profile type |
-
-### Probe for PiWeb Server
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| livenessProbe.failureThreshold | int | `5` | Consecutive failures to mark the pod as unhealthy |
-| livenessProbe.httpGet.path | string | `"/HealthServiceRest/live"` | HTTP path to probe |
-| livenessProbe.httpGet.port | string | `"server-http"` | Port name to probe |
-| livenessProbe.initialDelaySeconds | int | `30` | The initial delay in seconds before the first probe is initiated |
-| livenessProbe.periodSeconds | int | `30` | How often (in seconds) to perform the probe |
-| livenessProbe.successThreshold | int | `1` | Consecutive successes to mark the pod as healthy |
-| livenessProbe.timeoutSeconds | int | `10` | Probe timeout in seconds |
-| readinessProbe.failureThreshold | int | `5` | Consecutive failures to mark the pod as not ready |
-| readinessProbe.httpGet.path | string | `"/HealthServiceRest/ready"` | HTTP path to probe |
-| readinessProbe.httpGet.port | string | `"server-http"` | Port name to probe |
-| readinessProbe.initialDelaySeconds | int | `30` | The initial delay in seconds before the first probe is initiated |
-| readinessProbe.periodSeconds | int | `30` | How often (in seconds) to perform the probe |
-| readinessProbe.successThreshold | int | `1` | Consecutive successes to mark the pod as ready |
-| readinessProbe.timeoutSeconds | int | `10` | Probe timeout in seconds |
-
-### NetworkPolicy
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| networkPolicy.enabled | bool | `true` | Enable NetworkPolicy resources for the namespace. When enabled, a default-deny-all baseline policy is applied first; all other policies below are additive allow-rules on top of it. IMPORTANT: Your CNI plugin must support NetworkPolicy enforcement (e.g. Cilium, Azure CNI with policy). Flannel does NOT enforce network policies. |
-| networkPolicy.gatewayNamespace | string | `"traefik"` | Name of the gateway API namespace. The label kubernetes.io/metadata.name=<value> must exist on that namespace (it is set automatically by Kubernetes >= 1.21). |
-| networkPolicy.kubeSystemNamespace | string | `"kube-system"` | Name of the kube-system namespace. |
-| networkPolicy.monitoringNamespace | string | `"monitoring"` | Name of the monitoring namespace. |
-
-### Embedded RabbitMQ server
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| rabbitmq.containerSecurityContext.seccompProfile.type | string | `"RuntimeDefault"` | Seccomp profile |
-| rabbitmq.definitions.enabled | bool | `true` | Flag to enable or disable loading of RabbitMQ definitions (e.g., queues, exchanges, bindings) from a Kubernetes secret. |
-| rabbitmq.definitions.existingSecret | string | `"rabbitmq-definition"` | The name of the existing Kubernetes secret that contains the RabbitMQ definitions in JSON format.  This secret should be created separately and should contain a key with the RabbitMQ definitions. |
-| rabbitmq.definitions.existingSecretKey | string | `"defs.json"` | The key within the Kubernetes secret that contains the RabbitMQ definitions in JSON format.  |
-| rabbitmq.enabled | bool | `true` | Flag to deploy an RabbitMQ server into the same namespace Set this to false if you already have a centrally managed RabbitMQ server somewhere else |
-| rabbitmq.gatewayAPI.httpRoute.enabled | bool | `false` | Enable Gateway API HTTPRoute for the RabbitMQ server |
-| rabbitmq.gatewayAPI.httpRoute.hostnames | list | `["rabbitmq-{{ .Values.global.domainName }}"]` | List of hostnames to match for the RabbitMQ server.  |
-| rabbitmq.gatewayAPI.httpRoute.parentRefs | list | `[{"name":"traefik-gateway","namespace":"traefik","sectionName":"websecure"}]` | References to the parent Gateways this Route is attached to |
-| rabbitmq.gatewayAPI.httpRoute.rules | list | `[{"matches":[{"path":{"type":"PathPrefix","value":"/"}}]}]` | HTTPRoute rules determine how requests are routed to the RabbitMQ server based on specified matches (e.g., path, headers).  |
-| rabbitmq.global.imagePullSecrets | list | `[]` | The image pull secrets for the RabbitMQ server container. |
-| rabbitmq.global.imageRegistry | string | `""` | The image container registry for the RabbitMQ server container. |
-| rabbitmq.image | object | `""` | The RabbitMQ image configuration |
-| rabbitmq.image.imagePullPolicy | string | `"IfNotPresent"` | The image pull policy. Allowed values are IfNotPresent, Always, or Never |
-| rabbitmq.image.registry | string | `"dhi.io"` | The container registry url |
-| rabbitmq.image.repository | string | `"rabbitmq"` | The container image repository path |
-| rabbitmq.image.tag | string | `"4.x.x"` | The image tag |
-| rabbitmq.ingress.enabled | bool | `false` | Flag to enable or disable the creation of an Ingress resource for the RabbitMQ server. |
-| rabbitmq.initContainer.image | object | `""` | The init container image configuration that sets the correct permissions on the RabbitMQ data volume |
-| rabbitmq.initContainer.image.pullPolicy | string | `"IfNotPresent"` | The image pull policy. Allowed values are IfNotPresent, Always, or Never |
-| rabbitmq.initContainer.image.registry | string | `"dhi.io"` | The container registry url |
-| rabbitmq.initContainer.image.repository | string | `"busybox"` | The container image repository path |
-| rabbitmq.initContainer.image.tag | string | `"1.x.x"` | The image tag |
-| rabbitmq.metrics.enabled | bool | `true` | Flag to enable or disable the collection of metrics from the RabbitMQ server. |
-| rabbitmq.metrics.serviceMonitor.enabled | bool | `true` | Flag to enable or disable the creation of a ServiceMonitor resource for Prometheus to scrape RabbitMQ metrics. |
-| rabbitmq.metrics.serviceMonitor.labels.monitoring | string | `"prometheus"` | Labels to add to the ServiceMonitor. Must include 'monitoring: prometheus' for the Prometheus operator to discover it. |
-| rabbitmq.podSecurityContext.seccompProfile.type | string | `"RuntimeDefault"` | Seccomp profile |
-| rabbitmq.resources.limits | object | `{"memory":"2Gi"}` | Specify minimum and maximum resources for the RabbitMQ Server. See https://www.rabbitmq.com/blog/2020/08/10/deploying-rabbitmq-to-kubernetes-whats-involved#resource-usage-and-limits for further information. |
-| rabbitmq.resources.limits.memory | string | `"2Gi"` | The maximum memory resources |
-| rabbitmq.resources.requests.cpu | string | `"100m"` | The minimum vCPU resources |
-| rabbitmq.resources.requests.memory | string | `"2Gi"` | The minimum memory resources |
-
-### PiWeb Server resource configuration
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| resources.limits | object | `{"memory":"14Gi"}` | Specify minimum and maximum resources for the PiWeb Server. See also tech guide for recommended PiWeb Server system requirements:  https://techguide.zeiss.com/en/zeiss-piweb-2026r1/article/software_requirements_piweb.html |
-| resources.limits.memory | string | `"14Gi"` | The maximum memory resources |
-| resources.requests.cpu | string | `"500m"` | The minimum vCPU resources |
-| resources.requests.memory | string | `"1Gi"` | The minimum memory resources |
-
-### PiWeb Server configuration
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| serverConfig.advanced.access | string | `"full"` | Defines whether users can modify database content according to their permissions. Can be either 'full' or 'readonly' |
-| serverConfig.advanced.additionalData.whitelist.enabled | bool | `false` | A flag to enable or disable the additional data whitelist. |
-| serverConfig.advanced.additionalData.whitelist.entries | string | `"*.dslx;*.dssx;*.importoptions;*.json;*.log;*.logx;*.meshmodel;*.pltx;*.prpx;*.settings;*.volx"` | Allowed additional data filenames are restricted by the given whitelist.  Wildcards (? and *) can be used.  At least the following entries should be included: `*.dslx;*.dssx;*.importoptions;*.json;*.log;*.logx;*.meshmodel;*.pltx;*.prpx;*.settings;*.volx` |
-| serverConfig.advanced.cors.allowedOrigins | string | `"*"` | Allowed origins for CORS requests.  Sets the HTTP header "Access-Control-Allow-Origin". Should be a comma-separated list of allowed origins or * to allow all origins. |
-| serverConfig.advanced.cors.enabled | bool | `false` | Flag to enable or disable CORS support in the PiWeb Server. |
-| serverConfig.advanced.cors.method | string | `"Get"` | Allowed origins for CORS requests.  Can be either 'Get' or 'All' Get - Restrict the HTTP header "Access-Control-Allow-Methods" to GET requests.  All - No restriction to the HTTP header "Access-Control-Allow-Methods". All HTTP methods are allowed. |
-| serverConfig.advanced.deletePartsWithMeasurements | bool | `false` | If true, parts with measurement data can be deleted. False otherwise. |
-| serverConfig.advanced.inboundProxy.enabled | bool | `true` | Flag to enable or disable inbound proxy support. |
-| serverConfig.advanced.inboundProxy.forwardedHeaders | string | `"XForwardedProto"` | Specifies a comma-separated list of X-Forwarded headers to determine the original client IP, protocol, host or prefix. Can be either 'None', 'XForwardedFor', 'XForwardedHost', 'XForwardedProto', 'XForwardedPrefix' or 'All' |
-| serverConfig.advanced.inboundProxy.knownProxies | string | `"::/0,0.0.0.0/0"` | Specifies a comma-separated list of allowed IP addresses and/or IP network addresses (in CIDR notation) for the inbound proxy. The default setting allows all IP addresses. Change it to the address of your inbound proxy to be more secure.  |
-| serverConfig.advanced.outboundProxy.cidr | string | `""` | IP address or CIDR range of the proxy endpoint, used to allow the required egress traffic when `networkPolicy.enabled` is true. |
-| serverConfig.advanced.outboundProxy.enabled | bool | `false` | Flag to enable or disable the outbound HTTP(S) proxy for the PiWeb server. |
-| serverConfig.advanced.outboundProxy.httpProxy | string | `""` | The proxy URL used for outgoing HTTP requests. Sets the HTTP_PROXY/http_proxy environment variables. |
-| serverConfig.advanced.outboundProxy.httpsProxy | string | `""` | The proxy URL used for outgoing HTTPS requests. Sets the HTTPS_PROXY/https_proxy environment variables. |
-| serverConfig.advanced.outboundProxy.noProxy | string | `"localhost,127.0.0.1,.svc,.svc.cluster.local,kubernetes.default.svc"` | Comma-separated list of hosts, domains and/or CIDR ranges that should bypass the proxy. Sets the NO_PROXY/no_proxy environment variables. Make sure to include the in-cluster service domains so that traffic to RabbitMQ, Keycloak, etc. is not routed through the proxy. |
-| serverConfig.advanced.outboundProxy.port | int | `8080` | TCP port of the proxy endpoint, used to allow the required egress traffic when `networkPolicy.enabled` is true. |
-| serverConfig.advanced.versioning | string | `"Off"` | Defines how changes to the inspection plan are versioned Can be either 'Off', 'On' or 'Client' Off - Versioning is disabled by the server. The client cannot control versioning. On - Versioning is enabled by the server. The client cannot control versioning. Client - Versioning can be controlled by the client application for each inspection plan update. |
-| serverConfig.authentication.authentication | string | `"basic,oidc"` | A comma separated list of the authentication modes the PiWeb Server should use.  Can be 'oidc', 'basic' or 'none'. |
-| serverConfig.authentication.defaultGroup | string | `""` | The default PiWeb group to assign to new users.  Use 'ROLE_ADMINISTRATOR' for initial or recovery administrator access.  Only applied if authentication is 'oidc' or userAdministration is 'ldap'. |
-| serverConfig.authentication.ldap | object | `""` | In case of userAdministration 'ldap' was set, this section configures the LDAP connection. |
-| serverConfig.authentication.ldap.attrDescription | string | `"description"` | LDAP attribute for the user description |
-| serverConfig.authentication.ldap.attrDisplayName | string | `"cn"` | LDAP attribute for the user display name |
-| serverConfig.authentication.ldap.attrMail | string | `"mail"` | LDAP attribute for the user email address |
-| serverConfig.authentication.ldap.attrRoles | string | `"memberOf"` | LDAP attribute for the user roles |
-| serverConfig.authentication.ldap.attrRolesRegex | string | `"CN=([^,]+)"` | Regex for postprocessing the role values, defaults to regex extracting the first CN part of group DNs |
-| serverConfig.authentication.ldap.attrThumbnailPhoto | string | `""` | LDAP attribute for the user thumbnail photo. An empty value means to not use any thumbnail photo |
-| serverConfig.authentication.ldap.attrUserName | string | `"sAMAccountName"` | LDAP attribute for the user name |
-| serverConfig.authentication.ldap.baseDN | string | `""` | The base DN to use when querying for users to synchronize. |
-| serverConfig.authentication.ldap.cidr | string | `""` | CIDR of the LDAP server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled. |
-| serverConfig.authentication.ldap.hostname | string | `""` | The hostname of the LDAP server to connect to using simple bind auth. |
-| serverConfig.authentication.ldap.password | string | `""` | The password to authenticate on the LDAP server. |
-| serverConfig.authentication.ldap.port | int | `636` | The TCP port of the LDAP server. |
-| serverConfig.authentication.ldap.tls | bool | `true` | Flag which indicates to use tls or not. |
-| serverConfig.authentication.ldap.userFilter | string | `"objectClass=user"` | LDAP filter to use when querying for users to synchronize, recommended to use an access group |
-| serverConfig.authentication.ldap.username | string | `""` | The username to authenticate on the LDAP server. |
-| serverConfig.authentication.oidc | object | `""` | In case of authentication 'oidc' was set, this section configures the OIDC authentication and user mapping. |
-| serverConfig.authentication.oidc.additionalEndpointBaseAddresses | string | `""` | Additional endpoint base addresses to add to the OIDC metadata, e.g. for custom userinfo or introspection endpoints.  Should be a semicolon-separated list of base URLs. |
-| serverConfig.authentication.oidc.browserClientId | string | `"9dea0b08-987e-4018-836a-fd610e64a967"` | The client ID to use for OIDC authentication in the browser client as registered in the OIDC provider. |
-| serverConfig.authentication.oidc.browserClientRequestedScopes | string | `"openid profile email"` | The scopes to request for the PiWeb browser client from the OIDC provider. Adjust if your OIDC provider uses different scopes or if you need additional scopes for your use case. |
-| serverConfig.authentication.oidc.browserCompatibilityClientId | string | `"afbb7954-9d2a-4e10-bf24-c8616258fed4"` | The client ID to use for OIDC authentication in the compatibility browser client as registered in the OIDC provider. |
-| serverConfig.authentication.oidc.browserCompatibilityClientRequestedScopes | string | `"openid profile email"` | The scopes to request for the PiWeb browser client (compatibility mode) from the OIDC provider. Adjust if your OIDC provider uses different scopes or if you need additional scopes for your use case. |
-| serverConfig.authentication.oidc.clientId | string | `"f1ddf74a-7ed1-4963-ab60-a1138a089791"` | The client ID to use for OIDC authentication in the Desktop clients as registered in the OIDC provider. |
-| serverConfig.authentication.oidc.descriptionClaim | string | `""` | The claim to use for the user description. An empty values means that no description is used. |
-| serverConfig.authentication.oidc.directoryUserMappingAttribute | string | `"objectGUID"` | The user directory attribute to use for mapping users against a user directory (e.g. LDAP). Choose an attribute that is unique, stable and not reused. Ensure that the values match the values of the OIDC provider. Only applied if userAdministration is 'ldap'.  |
-| serverConfig.authentication.oidc.externalAuthority | string | `""` | The authority URL of the OIDC provider. If Keycloak is enabled, defaults to the Keycloak server deployed with this chart. |
-| serverConfig.authentication.oidc.externalAuthorityCidr | string | `""` | CIDR of the OIDC provider. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled. |
-| serverConfig.authentication.oidc.externalAuthorityPort | int | `8080` | The port for the authority of the OIDC provider. |
-| serverConfig.authentication.oidc.idClaim | string | `"sub"` | The claim to use for the user ID. Choose a claim that is unique, stable and not reused. |
-| serverConfig.authentication.oidc.includeUserInfoEndpointData | bool | `false` | If enabled, the PiWeb Server will call the OIDC provider's user information endpoint after successful  authentication to retrieve additional user information and include it in the authentication response.  This can be useful if the OIDC provider does not include all necessary user information in the ID token  or if you want to retrieve additional information from the user info endpoint.  However, enabling this can add additional overhead to the authentication process,  so it is recommended to only enable it if necessary. |
-| serverConfig.authentication.oidc.introspectionCacheLifetime | string | `"01:00:00"` | The cache lifetime for token introspection results. Must not be empty. |
-| serverConfig.authentication.oidc.introspectionPassword | string | `""` | The client secret to use for token introspection. |
-| serverConfig.authentication.oidc.introspectionUsername | string | `""` | The client ID to use for token introspection if enabled.  An empty value means that the introspection endpoint will be called without client authentication. |
-| serverConfig.authentication.oidc.isTokenIntrospectionEnabled | bool | `false` | Flag to enable introspection for OIDC tokens.  If enabled, the PiWeb Server will introspect the OIDC tokens to validate them and to retrieve the user information.  This can be useful if the OIDC provider does not use JWT tokens but opaque tokens or if you want to validate  the token against the OIDC provider's token introspection endpoint.  However, enabling this can add additional overhead to the authentication process,  so it is recommended to only enable it if necessary. |
-| serverConfig.authentication.oidc.mailClaim | string | `"email"` | The claim to use for the user email. |
-| serverConfig.authentication.oidc.nameClaim | string | `"name"` | The claim to use for the user name. |
-| serverConfig.authentication.oidc.photoClaim | string | `""` | The claim to use for the user photo. An empty value means that no photo is used. |
-| serverConfig.authentication.oidc.requestedScopes | string | `"openid profile email offline_access"` | The scopes to request for the PiWeb desktop clients from the OIDC provider. Adjust if your OIDC provider uses different scopes or if you need additional scopes for your use case. |
-| serverConfig.authentication.oidc.rolesClaim | string | `""` | The claim to use for the user roles. An empty value means that no roles from the OIDC provider are used.  Choose a claim that contains the user's roles or groups. |
-| serverConfig.authentication.oidc.rolesClaimRegex | string | `""` | A regex to extract the role names from the roles claim values. An empty value means that the claim values are used as role names without postprocessing. Only applied if rolesClaim is set. |
-| serverConfig.authentication.oidc.rolesFilter | string | `""` | A semicolon-separated list of role names (after applying the rolesClaimRegex if specified)  that must be present in the OIDC token for the authentication to be successful.  An empty value means that no role is required. |
-| serverConfig.authentication.oidc.userIdClaim | string | `"sub"` | The claim to use for the user name. Choose a claim that is unique, stable and not reused. |
-| serverConfig.authentication.oidc.validAudiences | string | `"https://{{ .Values.global.domainName }}"` | A semicolon separated list for additional valid audiences in the OIDC tokens.  If empty, only the client id values above are valid. |
-| serverConfig.authentication.oidc.validExternalTokenIssuer | string | `""` | Additional valid issuers of the OIDC tokens. If empty, only the authority URL is valid. |
-| serverConfig.authentication.syncInterval | int | `60` | Synchronization interval in minutes.  Only applied if authentication is 'oidc' or userAdministration is 'ldap'. |
-| serverConfig.authentication.userAdministration | string | `"builtIn"` | Specify the user directory type or deactivate authentication and user directory. Can be 'public', 'builtIn' or 'ldap'. |
-| serverConfig.cache.enabled | bool | `true` | Flag to enable or disable the PiWeb Server cache.  |
-| serverConfig.cache.sizeLimit | int | `2147483648` | The size limit for the in-memory cache in bytes. Default is 2GB. |
-| serverConfig.cache.type | string | `"InMemory"` | The cache type. Currently, only 'InMemory' is supported. |
-| serverConfig.database.cidr | string | `""` | CIDR of the MSSQL server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled. |
-| serverConfig.database.connectionString | string | `""` | The full mssql connection string used by the PiWeb Server.  If specified, it overrides the other database settings below and is used as is. |
-| serverConfig.database.host | string | `""` | The host name of the MSSQL Server. Used if connectionString is not specified. |
-| serverConfig.database.name | string | `"piweb"` | The database name within the MSSQL Server. Used if connectionString is not specified. |
-| serverConfig.database.password | string | `""` | The user password for the database user. Used if connectionString is not specified. |
-| serverConfig.database.port | int | `1433` | The port number of the MSSQL Server. Used if connectionString is not specified. |
-| serverConfig.database.trustServerCertificate | bool | `false` | Flag to enable or disable TLS certificate validation for the database connection. Set to true is not recommended for production. |
-| serverConfig.database.username | string | `""` | The username for the database user. Used if connectionString is not specified. |
-| serverConfig.email.cidr | string | `""` | CIDR of the SMTP server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled. |
-| serverConfig.email.emailSender | string | `""` | The sender address when sending mails |
-| serverConfig.email.enableSsl | bool | `true` | Flag indicating whether the communication with the SMTP server has to be secured using SSL |
-| serverConfig.email.password | string | `""` | The password used to authenticate against the SMTP server |
-| serverConfig.email.serverName | string | `""` | The hostname of the SMTP server used to send emails (e.g. for notifications or password resets) |
-| serverConfig.email.serverPort | int | `587` | The port of the SMTP server |
-| serverConfig.email.timeout | int | `100000` | The timeout in milliseconds for the SMTP server connection |
-| serverConfig.email.username | string | `""` | The username used to authenticate against the SMTP server |
-| serverConfig.features.auditLog.enabled | bool | `true` | Flag to de-/activate the 'Audit Log' feature |
-| serverConfig.features.auditLog.inspectionPlanActions | string | `"Create,Delete,Update,Move,Rename"` | Comma-separated list of inspection plan actions to record Can be 'None', 'Create', 'Delete', 'Update' or 'Rename' |
-| serverConfig.features.auditLog.inspectionPlanAttributeSelectionMode | string | `"All"` | Inspection plan attribute selection mode Can be either 'All', 'None', 'Included' or 'Excluded' |
-| serverConfig.features.auditLog.inspectionPlanAttributes | list | `[]` | Comma-separated list of Inspection plan attribute IDs used by the configured selection mode |
-| serverConfig.features.auditLog.measurementActions | string | `"Create,Delete,Update"` | Comma-separated list of measurement actions to record Can be 'Create', 'Delete' or 'Update' |
-| serverConfig.features.auditLog.measurementAttributeSelectionMode | string | `"All"` | Measurement attribute selection mode Can be either 'All', 'None', 'Included' or 'Excluded' |
-| serverConfig.features.auditLog.measurementAttributes | list | `[]` | Comma-separated list of Measurement attribute IDs used by the configured selection mode |
-| serverConfig.features.auditLog.rawDataActions | string | `"Create,Delete,Update,Rename"` | Comma-separated list of raw data actions to record Can be 'None', 'Create', 'Delete', 'Update' or 'Rename' |
-| serverConfig.features.auditLog.securityActions | string | `"Create,Delete,Update,Rename"` | Comma-separated list of security actions to record Can be 'None', 'Create', 'Delete', 'Update' or 'Rename' |
-| serverConfig.features.events.enabled | bool | `true` | Flag to de-/activate the 'Events' feature |
-| serverConfig.features.jobEngine.enabled | bool | `true` | Flag to de-/activate the 'Job management' feature |
-| serverConfig.features.jobEngine.syncJob.cidr | string | `""` | IP address or CIDR range of the target PiWeb server which is configured in the synchronization job. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. |
-| serverConfig.features.jobEngine.syncJob.port | int | `443` | TCP port of the target PiWeb server which is configured in the synchronization job. |
-| serverConfig.features.messageQueueExtension.enabled | bool | `false` | Flag to de-/activate the 'Message queue extension' feature |
-| serverConfig.features.notification.enabled | bool | `true` | Flag to de-/activate the 'Notifications' feature |
-| serverConfig.features.qmes.activityApiCacheExpiration | string | `"00:01:00"` | The cache expiration that is applied to responses from the Quality-MES activity API proxy. |
-| serverConfig.features.qmes.activityApiUrl | string | `""` | The complete URL of the Quality-MES activity API. |
-| serverConfig.features.qmes.baseAddress | string | `""` | The base address of the Quality-MES instance. |
-| serverConfig.features.qmes.clientId | string | `""` | The client id for the Quality-MES activity API. Only the OIDC client credential flow is supported. |
-| serverConfig.features.qmes.clientSecret | string | `""` | The client secret for the Quality-MES activity API. Only the OIDC client credential flow is supported. |
-| serverConfig.features.qmes.enabled | bool | `false` | Flag to de-/activate the 'Quality-MES' feature If you haven't purchased ZEISS Quality-MES, the feature should be disabled. |
-| serverConfig.features.qmes.externalAuthority | string | `""` | The URL of the OIDC identity provider used by Quality-MES. |
-| serverConfig.features.reportExtensions.enabled | bool | `false` | Flag to enable custom plot and variable extensions in the PiWeb Monitor browser client. Only enable this if you trust all report sources. |
-| serverConfig.features.reportManagement.enabled | bool | `true` | Flag to de-/activate the 'Report Management' feature |
-| serverConfig.features.reportManagement.resourcePolicy | string | `"keep"` | Leaving it empty will delete PVCs after the chart deleted |
-| serverConfig.features.reportManagement.volumeSize | string | `"10Gi"` | The size of the private volume claim where reports are persisted |
-| serverConfig.licensing.delegation.cidr | string | `""` | The IPv4 CIDR for the alternative license server egress rule. Use x.x.x.x/32 for a single IP. Required when network policies are enabled and license delegation uses an alternative server. |
-| serverConfig.licensing.delegation.consumptionTimeout | int | `10` | The timeout in seconds for consuming a license feature. Set to 0 to disable the consumption timeout. |
-| serverConfig.licensing.delegation.enabled | bool | `false` | Flag to enable or disable the delegation of the PiWeb Server license to another PiWeb Server. |
-| serverConfig.licensing.delegation.hasAlternativeLicenseServer | bool | `false` | Whether an alternative license server is used. |
-| serverConfig.licensing.delegation.isAlternativeLicenseServer | bool | `false` | Whether the current server is the alternative license server. |
-| serverConfig.licensing.delegation.isLockingEnabled | bool | `true` | Whether license operations are synchronized by a process-wide lock. |
-| serverConfig.licensing.delegation.licenseExpirationCheckInterval | string | `"7.00:00:00"` | The period of time after which the server checks whether licenses are about to expire. Default is 3 days. |
-| serverConfig.licensing.delegation.licenseExpirationLeadTime | string | `"30.00:00:00"` | The maximum period of time until a license expires so that it is taken into account. Default is 30 days. |
-| serverConfig.licensing.delegation.licenseExpirationMailEnabled | bool | `true` | Flag to enable or disable whether an email will be sent before a license expires, taking licenseExpirationCheckInterval and licenseExpirationLeadTime into account. |
-| serverConfig.licensing.delegation.licenseMissingBufferTime | string | `"1.00:00:00"` | The period of time during which missing licenses are collected until an email is sent. Default is 1 hour. |
-| serverConfig.licensing.delegation.licenseMissingMailEnabled | bool | `false` | A value indicating whether an email will be sent if a license consumption fails because no free license is available. |
-| serverConfig.licensing.delegation.password | string | `""` | The password to authenticate this server on the alternative license server if configured (see hasAlternativeLicenseServer). Otherwise, set the password for this server as alternative license server if configured (see isAlternativeLicenseServer). |
-| serverConfig.licensing.delegation.port | int | `443` | The destination TCP port for the alternative license server egress rule. Keep this aligned with the port in serverUrl. |
-| serverConfig.licensing.delegation.serverUrl | string | `""` | The URL of an alternative PiWeb Server to which the license check is delegated. |
-| serverConfig.licensing.enabled | bool | `true` | Flag to enable or disable the PiWeb Server licensing job deployment. Set this to true for the initial deployment or after a major server update if you want to install a PiWeb Server license. Can be false if the PiWeb Server license is already installed. |
-| serverConfig.messaging.rabbitMq.cidr | string | `""` | CIDR of the RabbitMQ server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled. |
-| serverConfig.messaging.rabbitMq.hostname | string | `"piweb-rabbitmq"` | The name of the host where the RabbitMQ server is running.  This should match the service name of the RabbitMQ helm chart if deployed within the same namespace. |
-| serverConfig.messaging.rabbitMq.port | int | `5672` | The port number to connect to the RabbitMQ server.  This should match the service port of the RabbitMQ helm chart if deployed within the same namespace. |
-| serverConfig.messaging.rabbitMq.useTls | bool | `false` | Flag indicating whether to use TLS for the connection |
-| serverConfig.messaging.rabbitMq.vHostName | string | `"PiWeb_VHost"` | The name of the virtual host to connect to. |
-| serverConfig.messaging.rabbitMq.validateCertificates | bool | `false` | Only relevant if useTls is true. Should be false if using self-signed certificates. |
-| serverConfig.name | string | `"PiWeb Supplier Server"` | The name of the PiWeb Server |
-| serverConfig.notifications.suppressExtensionsWarning | bool | `false` | Suppress the warning shown when report extensions are loaded in the browser client. |
-| serverConfig.qdbImport.configMapName | string | `"qdb-import-config"` | The name of the Kubernetes ConfigMap that contains the QDB file. |
-| serverConfig.qdbImport.enabled | bool | `false` | Flag to de-/activate QDB import before starting the PiWeb Server. |
-| serverConfig.qdbImport.fileName | string | `""` | The name of the QDB file to import from the ConfigMap. |
-| serverConfig.telemetry.debugLogging.enabled | bool | `false` | Flag to enable or disable debug logging for database functions in the server log. |
-| serverConfig.telemetry.log4net.enabled | bool | `true` | Flag to de-/activate the log4net provider. The log4net logging provider is only responsible to log onto the console output. Use this logger if your telemetry infrastructure gathers LOG's from POD's. Those logs have a non-structured format. Usually false if otel is enabled. |
-| serverConfig.telemetry.otel.enabled | bool | `false` | Flag to de-/activate the openTelemetry provider. The openTelemetry provider is responsible to export logs, metrics and traces to a configurable endpoint using the open telemetry protocol (OTLP). |
-| serverConfig.telemetry.otel.endpoint | string | `"http://otel-collector.svc.cluster.local:4317/"` | The endpoint to push telemetry data to. |
-| serverConfig.telemetry.otel.protocol | string | `"grpc"` | The communication protocol. Can be either 'grpc' or 'http'. |
-| serverConfig.trustedCaCertificates | list | `[]` | Additional trusted CA certificates in PEM format that are added to the PiWeb Server container trust store. |
-
-### Service configuration
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| service.licensingPort | int | `8081` | The PiWeb Server licensing port |
-| service.serverPort | int | `8080` | The PiWeb Server port |
-| service.type | string | `"ClusterIP"` | The PiWeb Server service type |
-
-### Service Account
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| serviceAccount.annotations | object | `{}` | Annotations to add to the service account |
-| serviceAccount.automount | bool | `true` | Automatically mount a ServiceAccount's API credentials Should be true to project the namespace file under /var/run/secrets/kubernetes.io/serviceaccount . |
-| serviceAccount.create | bool | `true` | Specifies whether a service account should be created |
-| serviceAccount.name | string | `""` | The name of the service account to use. If not set and create is true, a name is generated using the fullname template |
+<h3>Scheduling</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>affinity</td>
+			<td>object</td>
+			<td><pre lang="json">{}
+</pre></td>
+			<td>Pod affinity/anti-affinity rules</td>
+		</tr>
+		<tr>
+			<td>nodeSelector</td>
+			<td>object</td>
+			<td><pre lang="json">{}
+</pre></td>
+			<td>Node selector for pod scheduling</td>
+		</tr>
+		<tr>
+			<td>tolerations</td>
+			<td>list</td>
+			<td><pre lang="json">[]
+</pre></td>
+			<td>Tolerations for pod scheduling</td>
+		</tr>
+	</tbody>
+</table>
+<h3>Common parameters</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>fullnameOverride</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>Override the full release name</td>
+		</tr>
+		<tr>
+			<td>nameOverride</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>Override the name of the release. If value is empty, the release name will be used as the default.</td>
+		</tr>
+		<tr>
+			<td>podAnnotations</td>
+			<td>object</td>
+			<td><pre lang="json">{}
+</pre></td>
+			<td>Additional annotations to add to the pod</td>
+		</tr>
+		<tr>
+			<td>podLabels</td>
+			<td>object</td>
+			<td><pre lang="json">{}
+</pre></td>
+			<td>Additional labels to add to the pod</td>
+		</tr>
+	</tbody>
+</table>
+<h3>Gateway API parameters</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;licensingHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;annotations</td>
+			<td>object</td>
+			<td><pre lang="json">{}
+</pre></td>
+			<td>Additional annotations for the licensing HTTPRoute resource</td>
+		</tr>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;licensingHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Enable Gateway API HTTPRoute for the PiWeb Server licensing</td>
+		</tr>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;licensingHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;hostnames</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  "licensing-{{ .Values.global.domainName }}"
+]
+</pre></td>
+			<td>List of hostnames to match for the PiWeb Server licensing</td>
+		</tr>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;licensingHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;parentRefs</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  {
+    "name": "traefik-gateway",
+    "namespace": "traefik",
+    "sectionName": "websecure"
+  }
+]
+</pre></td>
+			<td>References to the parent Gateways this Route is attached to</td>
+		</tr>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;licensingHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;rules</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  {
+    "filters": [
+      {
+        "requestHeaderModifier": {
+          "set": [
+            {
+              "name": "X-Forwarded-Proto",
+              "value": "https"
+            }
+          ]
+        },
+        "type": "RequestHeaderModifier"
+      }
+    ],
+    "matches": [
+      {
+        "path": {
+          "type": "PathPrefix",
+          "value": "/"
+        }
+      }
+    ]
+  }
+]
+</pre></td>
+			<td>HTTPRoute rules determine how requests are routed to the PiWeb Server licensing based on specified matches (e.g., path, headers).</td>
+		</tr>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;serverHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;annotations</td>
+			<td>object</td>
+			<td><pre lang="json">{}
+</pre></td>
+			<td>Additional annotations for the HTTPRoute resource</td>
+		</tr>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;serverHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Enable Gateway API HTTPRoute for the PiWeb Server</td>
+		</tr>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;serverHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;hostnames</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  "{{ .Values.global.domainName }}"
+]
+</pre></td>
+			<td>List of hostnames to match</td>
+		</tr>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;serverHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;parentRefs</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  {
+    "name": "traefik-gateway",
+    "namespace": "traefik",
+    "sectionName": "websecure"
+  }
+]
+</pre></td>
+			<td>References to the parent Gateways this Route is attached to</td>
+		</tr>
+		<tr>
+			<td>gatewayAPI:<br>&nbsp;&nbsp;serverHttpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;rules</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  {
+    "filters": [
+      {
+        "requestHeaderModifier": {
+          "set": [
+            {
+              "name": "X-Forwarded-Proto",
+              "value": "https"
+            }
+          ]
+        },
+        "type": "RequestHeaderModifier"
+      }
+    ],
+    "matches": [
+      {
+        "path": {
+          "type": "PathPrefix",
+          "value": "/"
+        }
+      }
+    ]
+  }
+]
+</pre></td>
+			<td>HTTPRoute rules determine how requests are routed to the PiWeb Server based on specified matches (e.g., path, headers). </td>
+		</tr>
+	</tbody>
+</table>
+<h3>Global parameters</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>global:<br>&nbsp;&nbsp;domainName</td>
+			<td>string</td>
+			<td><pre lang="json">"piweb.local"
+</pre></td>
+			<td>DNS host name for PiWeb Server. Host names for other services, e.g. licensing, RabbitMQ and Keycloak, are derived from this using prefixes.</td>
+		</tr>
+		<tr>
+			<td>global:<br>&nbsp;&nbsp;imagePullSecrets</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  {
+    "name": "zeiss-piweb-registry"
+  }
+]
+</pre></td>
+			<td>Configure the image pull kubernetes secrets used to fetch images from the PiWeb container registry </td>
+		</tr>
+		<tr>
+			<td>global:<br>&nbsp;&nbsp;persistence:<br>&nbsp;&nbsp;&nbsp;&nbsp;storageClassName</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>Kubernetes storage class to use for PersistentVolumeClaims. Leave empty ("") to use the cluster's default storage class.</td>
+		</tr>
+	</tbody>
+</table>
+<h3>PiWeb Server image configuration</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>image:<br>&nbsp;&nbsp;licensingRepository</td>
+			<td>string</td>
+			<td><pre lang="json">"zeiss/com/piweb/server/licensing/cli"
+</pre></td>
+			<td>The container image repository path for the PiWeb Server licensing</td>
+		</tr>
+		<tr>
+			<td>image:<br>&nbsp;&nbsp;pullPolicy</td>
+			<td>string</td>
+			<td><pre lang="json">"IfNotPresent"
+</pre></td>
+			<td>The image pull policy. Allowed values are IfNotPresent, Always, or Never</td>
+		</tr>
+		<tr>
+			<td>image:<br>&nbsp;&nbsp;registry</td>
+			<td>string</td>
+			<td><pre lang="json">"piwebprod.azurecr.io"
+</pre></td>
+			<td>The container registry url</td>
+		</tr>
+		<tr>
+			<td>image:<br>&nbsp;&nbsp;serverRepository</td>
+			<td>string</td>
+			<td><pre lang="json">"zeiss/com/piweb/server/cli"
+</pre></td>
+			<td>The container image repository path for the PiWeb Server</td>
+		</tr>
+		<tr>
+			<td>image:<br>&nbsp;&nbsp;tag</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The image tag. If value is empty, the default is the chart appVersion.</td>
+		</tr>
+	</tbody>
+</table>
+<h3>Embedded Keycloak server parameters </h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;containerSecurityContext:<br>&nbsp;&nbsp;&nbsp;&nbsp;readOnlyRootFilesystem</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Mount root container filesystem as read-only or not</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;containerSecurityContext:<br>&nbsp;&nbsp;&nbsp;&nbsp;runAsGroup</td>
+			<td>int</td>
+			<td><pre lang="json">65532
+</pre></td>
+			<td>Group ID for the Keycloak container</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;containerSecurityContext:<br>&nbsp;&nbsp;&nbsp;&nbsp;runAsNonRoot</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Configure the container to run as a non-root user or not</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;containerSecurityContext:<br>&nbsp;&nbsp;&nbsp;&nbsp;runAsUser</td>
+			<td>int</td>
+			<td><pre lang="json">65532
+</pre></td>
+			<td>User ID for the Keycloak container</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;cidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>CIDR of the database server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;existingSecret</td>
+			<td>string</td>
+			<td><pre lang="json">"keycloak-database-secret"
+</pre></td>
+			<td>The name of the Kubernetes secret holding Keycloak database credentials. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;host</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The hostname of the database server.  This should match the service name of the database server if deployed within the same namespace. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;jdbcParams</td>
+			<td>string</td>
+			<td><code>&#34;sendStringParametersAsUnicode=false;<br> encrypt=true;<br>loginTimeout=30;<br>&#34;</code></td>
+			<td>Additional JDBC parameters for the database connection. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;name</td>
+			<td>string</td>
+			<td><pre lang="json">"keycloak"
+</pre></td>
+			<td>The name of the database to use for Keycloak. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;port</td>
+			<td>string</td>
+			<td><pre lang="json">"1433"
+</pre></td>
+			<td>The port number to connect to the database server.  This should match the service port of the database server if deployed within the same namespace.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;secretKeys:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;passwordKey</td>
+			<td>string</td>
+			<td><pre lang="json">"keycloak-db-password"
+</pre></td>
+			<td>The key within the Kubernetes secret that contains the Keycloak database password. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;secretKeys:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;usernameKey</td>
+			<td>string</td>
+			<td><pre lang="json">"keycloak-db-username"
+</pre></td>
+			<td>The key within the Kubernetes secret that contains the Keycloak database username. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;trustServerCertificate</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable ot disable TLS certificate validation for the Keycloak database connection. Set to true is not recommended for production.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;type</td>
+			<td>string</td>
+			<td><pre lang="json">"mssql"
+</pre></td>
+			<td>The type of the database to use for Keycloak.  The default is set to 'mssql', which means that Keycloak will use a Microsoft SQL Server database. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;dbpassword</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The password for the Keycloak database</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;dbusername</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The username for the Keycloak database</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to deploy an Keycloak server into the same namespace Set this to false if you already have a centrally managed identity provider somewhere else</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;disabled</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  "admin"
+]
+</pre></td>
+			<td>Admin UI should be disabled for security reasons when used in production</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;gatewayAPI:<br>&nbsp;&nbsp;&nbsp;&nbsp;httpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Enable Gateway API HTTPRoute for the Keycloak server</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;gatewayAPI:<br>&nbsp;&nbsp;&nbsp;&nbsp;httpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hostnames</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  "keycloak-{{ .Values.global.domainName }}"
+]
+</pre></td>
+			<td>List of hostnames to match for the Keycloak server. For production use, it is recommended to set this</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;gatewayAPI:<br>&nbsp;&nbsp;&nbsp;&nbsp;httpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;parentRefs</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  {
+    "name": "traefik-gateway",
+    "namespace": "traefik",
+    "sectionName": "websecure"
+  }
+]
+</pre></td>
+			<td>References to the parent Gateways this Route is attached to</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;gatewayAPI:<br>&nbsp;&nbsp;&nbsp;&nbsp;httpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rules</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  {
+    "matches": [
+      {
+        "path": {
+          "type": "PathPrefix",
+          "value": "/"
+        }
+      }
+    ]
+  }
+]
+</pre></td>
+			<td>HTTPRoute rules determine how requests are routed to the Keycloak server based on specified matches (e.g., path, headers). </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;global:<br>&nbsp;&nbsp;&nbsp;&nbsp;imagePullSecrets</td>
+			<td>list</td>
+			<td><pre lang="json">[]
+</pre></td>
+			<td>The image pull secrets for the Keycloak server container.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;global:<br>&nbsp;&nbsp;&nbsp;&nbsp;imageRegistry</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The image container registry for the Keycloak server container.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;image</td>
+			<td>object</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The Keycloak image configuration</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;imagePullPolicy</td>
+			<td>string</td>
+			<td><pre lang="json">"IfNotPresent"
+</pre></td>
+			<td>The image pull policy. Allowed values are IfNotPresent, Always, or Never</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;registry</td>
+			<td>string</td>
+			<td><pre lang="json">"dhi.io"
+</pre></td>
+			<td>The container registry url</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;repository</td>
+			<td>string</td>
+			<td><pre lang="json">"keycloak"
+</pre></td>
+			<td>The container image repository path</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;tag</td>
+			<td>string</td>
+			<td><pre lang="json">"26.x.x"
+</pre></td>
+			<td>The image tag</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;ingress:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable or disable the creation of an Ingress resource for the Keycloak server. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;keycloak:<br>&nbsp;&nbsp;&nbsp;&nbsp;adminUser</td>
+			<td>string</td>
+			<td><pre lang="json">"kcadmin"
+</pre></td>
+			<td>The username for the Keycloak admin user. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;keycloak:<br>&nbsp;&nbsp;&nbsp;&nbsp;existingSecret</td>
+			<td>string</td>
+			<td><pre lang="json">"keycloak-admin"
+</pre></td>
+			<td>The name of the kubernetes secret holding the password for the Keycloak admin user. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;keycloak:<br>&nbsp;&nbsp;&nbsp;&nbsp;extraArgs</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  "--event-metrics-user-enabled=true",
+  "--event-metrics-user-tags=realm,idp,clientId",
+  "--http-metrics-histograms-enabled=true"
+]
+</pre></td>
+			<td>Additional arguments to pass to the Keycloak startup command.  These enable user event metrics (login, register, token) and HTTP histogram metrics.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;keycloak:<br>&nbsp;&nbsp;&nbsp;&nbsp;hostname</td>
+			<td>string</td>
+			<td><pre lang="json">"keycloak-{{ .Values.global.domainName }}"
+</pre></td>
+			<td>The hostname under which the Keycloak server will be accessible. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;keycloak:<br>&nbsp;&nbsp;&nbsp;&nbsp;production</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Production mode should be enabled for production deployments.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;keycloak:<br>&nbsp;&nbsp;&nbsp;&nbsp;proxyHeaders</td>
+			<td>string</td>
+			<td><pre lang="json">"xforwarded"
+</pre></td>
+			<td>Proxy headers to use for the Keycloak server.  This is relevant if the Keycloak server is running behind a reverse proxy (e.g., Traefik) that terminates TLS connections and forwards requests to Keycloak. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;keycloak:<br>&nbsp;&nbsp;&nbsp;&nbsp;secretKeys:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;adminPasswordKey</td>
+			<td>string</td>
+			<td><pre lang="json">"admin-password"
+</pre></td>
+			<td>The key within the Kubernetes secret that contains the Keycloak admin username. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;mariadb:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Set this to false if you do not want to deploy an embedded MariaDB database for Keycloak. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;metrics:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable exposing Keycloak metrics.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;metrics:<br>&nbsp;&nbsp;&nbsp;&nbsp;serviceMonitor:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;additionalLabels:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;monitoring</td>
+			<td>string</td>
+			<td><pre lang="json">"prometheus"
+</pre></td>
+			<td>Labels added to the ServiceMonitor. Must include 'monitoring: prometheus' so the Prometheus operator discovers it.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;metrics:<br>&nbsp;&nbsp;&nbsp;&nbsp;serviceMonitor:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable creation of a ServiceMonitor for Prometheus scraping.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;podSecurityContext:<br>&nbsp;&nbsp;&nbsp;&nbsp;fsGroup</td>
+			<td>int</td>
+			<td><pre lang="json">65532
+</pre></td>
+			<td>Group ID for the volumes of the pod.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;postgres:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Set this to false if you do not want to deploy an embedded PostgreSQL database for Keycloak. </td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;existingSecret</td>
+			<td>string</td>
+			<td><pre lang="json">"keycloak-realm"
+</pre></td>
+			<td>The name of the existing Kubernetes secret that contains the Keycloak realm configuration in JSON format (key: realm.json)</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;import</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable the import of a Keycloak realm configuration for PiWeb.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;importNonInteractiveClient</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Imports an additional non-interactive OIDC client during realm import for testing purpose</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;smtp:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>CIDR of the SMTP server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;smtp:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;emailSender</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The sender address when sending mails</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;smtp:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enableSsl</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag indicating whether the communication with the SMTP server has to be secured using SSL</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;smtp:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enableStartTls</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag indicating whether the communication with the SMTP server has to be secured using StartTLS</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;smtp:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;password</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The password used to authenticate against the SMTP server</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;smtp:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;serverName</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The hostname of the SMTP server used to send emails</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;smtp:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;serverPort</td>
+			<td>int</td>
+			<td><pre lang="json">587
+</pre></td>
+			<td>The port of the SMTP server</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;realm:<br>&nbsp;&nbsp;&nbsp;&nbsp;smtp:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;username</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The username used to authenticate against the SMTP server</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;resources:<br>&nbsp;&nbsp;&nbsp;&nbsp;limits</td>
+			<td>object</td>
+			<td><pre lang="json">{
+  "memory": "2Gi"
+}
+</pre></td>
+			<td>Specify minimum and maximum resources for the Keycloak Server. See https://www.keycloak.org/high-availability/multi-cluster/concepts-memory-and-cpu-sizing for further information.</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;resources:<br>&nbsp;&nbsp;&nbsp;&nbsp;limits:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;memory</td>
+			<td>string</td>
+			<td><pre lang="json">"2Gi"
+</pre></td>
+			<td>The maximum memory resources</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;resources:<br>&nbsp;&nbsp;&nbsp;&nbsp;requests:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cpu</td>
+			<td>string</td>
+			<td><pre lang="json">"250m"
+</pre></td>
+			<td>The minimum vCPU resources</td>
+		</tr>
+		<tr>
+			<td>keycloak:<br>&nbsp;&nbsp;resources:<br>&nbsp;&nbsp;&nbsp;&nbsp;requests:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;memory</td>
+			<td>string</td>
+			<td><pre lang="json">"1256Mi"
+</pre></td>
+			<td>The minimum memory resources</td>
+		</tr>
+	</tbody>
+</table>
+<h3>PiWeb Server Security Context </h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>licensingContainerSecurityContext:<br>&nbsp;&nbsp;allowPrivilegeEscalation</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Enable or Disable container privilege escalation</td>
+		</tr>
+		<tr>
+			<td>licensingContainerSecurityContext:<br>&nbsp;&nbsp;readOnlyRootFilesystem</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Mount root container filesystem as read-only or not (the licensing container requires a writeable host system)</td>
+		</tr>
+		<tr>
+			<td>licensingContainerSecurityContext:<br>&nbsp;&nbsp;runAsNonRoot</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Configure the container to run as a non-root user or not</td>
+		</tr>
+		<tr>
+			<td>licensingContainerSecurityContext:<br>&nbsp;&nbsp;runAsUser</td>
+			<td>int</td>
+			<td><pre lang="json">0
+</pre></td>
+			<td>User ID for the container (the licensing container requires administrator privileges with root user 0)</td>
+		</tr>
+		<tr>
+			<td>podSecurityContext:<br>&nbsp;&nbsp;fsGroup</td>
+			<td>int</td>
+			<td><pre lang="json">65532
+</pre></td>
+			<td>Group ID for the volumes of the pod. Must match the uid of the user running the PiWeb pod.</td>
+		</tr>
+		<tr>
+			<td>serverContainerSecurityContext:<br>&nbsp;&nbsp;allowPrivilegeEscalation</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Enable or Disable container privilege escalation</td>
+		</tr>
+		<tr>
+			<td>serverContainerSecurityContext:<br>&nbsp;&nbsp;readOnlyRootFilesystem</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Mount root container filesystem as read-only or not</td>
+		</tr>
+		<tr>
+			<td>serverContainerSecurityContext:<br>&nbsp;&nbsp;runAsNonRoot</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Configure the container to run as a non-root user or not</td>
+		</tr>
+		<tr>
+			<td>serverContainerSecurityContext:<br>&nbsp;&nbsp;runAsUser</td>
+			<td>int</td>
+			<td><pre lang="json">65532
+</pre></td>
+			<td>User ID for the container (must match PiWeb user: 65532 for dhi base image)</td>
+		</tr>
+		<tr>
+			<td>serverContainerSecurityContext:<br>&nbsp;&nbsp;seccompProfile:<br>&nbsp;&nbsp;&nbsp;&nbsp;type</td>
+			<td>string</td>
+			<td><pre lang="json">"RuntimeDefault"
+</pre></td>
+			<td>Seccomp profile type</td>
+		</tr>
+	</tbody>
+</table>
+<h3>Probe for PiWeb Server</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>livenessProbe:<br>&nbsp;&nbsp;failureThreshold</td>
+			<td>int</td>
+			<td><pre lang="json">5
+</pre></td>
+			<td>Consecutive failures to mark the pod as unhealthy</td>
+		</tr>
+		<tr>
+			<td>livenessProbe:<br>&nbsp;&nbsp;httpGet:<br>&nbsp;&nbsp;&nbsp;&nbsp;path</td>
+			<td>string</td>
+			<td><pre lang="json">"/HealthServiceRest/live"
+</pre></td>
+			<td>HTTP path to probe</td>
+		</tr>
+		<tr>
+			<td>livenessProbe:<br>&nbsp;&nbsp;httpGet:<br>&nbsp;&nbsp;&nbsp;&nbsp;port</td>
+			<td>string</td>
+			<td><pre lang="json">"server-http"
+</pre></td>
+			<td>Port name to probe</td>
+		</tr>
+		<tr>
+			<td>livenessProbe:<br>&nbsp;&nbsp;initialDelaySeconds</td>
+			<td>int</td>
+			<td><pre lang="json">30
+</pre></td>
+			<td>The initial delay in seconds before the first probe is initiated</td>
+		</tr>
+		<tr>
+			<td>livenessProbe:<br>&nbsp;&nbsp;periodSeconds</td>
+			<td>int</td>
+			<td><pre lang="json">30
+</pre></td>
+			<td>How often (in seconds) to perform the probe</td>
+		</tr>
+		<tr>
+			<td>livenessProbe:<br>&nbsp;&nbsp;successThreshold</td>
+			<td>int</td>
+			<td><pre lang="json">1
+</pre></td>
+			<td>Consecutive successes to mark the pod as healthy</td>
+		</tr>
+		<tr>
+			<td>livenessProbe:<br>&nbsp;&nbsp;timeoutSeconds</td>
+			<td>int</td>
+			<td><pre lang="json">10
+</pre></td>
+			<td>Probe timeout in seconds</td>
+		</tr>
+		<tr>
+			<td>readinessProbe:<br>&nbsp;&nbsp;failureThreshold</td>
+			<td>int</td>
+			<td><pre lang="json">5
+</pre></td>
+			<td>Consecutive failures to mark the pod as not ready</td>
+		</tr>
+		<tr>
+			<td>readinessProbe:<br>&nbsp;&nbsp;httpGet:<br>&nbsp;&nbsp;&nbsp;&nbsp;path</td>
+			<td>string</td>
+			<td><pre lang="json">"/HealthServiceRest/ready"
+</pre></td>
+			<td>HTTP path to probe</td>
+		</tr>
+		<tr>
+			<td>readinessProbe:<br>&nbsp;&nbsp;httpGet:<br>&nbsp;&nbsp;&nbsp;&nbsp;port</td>
+			<td>string</td>
+			<td><pre lang="json">"server-http"
+</pre></td>
+			<td>Port name to probe</td>
+		</tr>
+		<tr>
+			<td>readinessProbe:<br>&nbsp;&nbsp;initialDelaySeconds</td>
+			<td>int</td>
+			<td><pre lang="json">30
+</pre></td>
+			<td>The initial delay in seconds before the first probe is initiated</td>
+		</tr>
+		<tr>
+			<td>readinessProbe:<br>&nbsp;&nbsp;periodSeconds</td>
+			<td>int</td>
+			<td><pre lang="json">30
+</pre></td>
+			<td>How often (in seconds) to perform the probe</td>
+		</tr>
+		<tr>
+			<td>readinessProbe:<br>&nbsp;&nbsp;successThreshold</td>
+			<td>int</td>
+			<td><pre lang="json">1
+</pre></td>
+			<td>Consecutive successes to mark the pod as ready</td>
+		</tr>
+		<tr>
+			<td>readinessProbe:<br>&nbsp;&nbsp;timeoutSeconds</td>
+			<td>int</td>
+			<td><pre lang="json">10
+</pre></td>
+			<td>Probe timeout in seconds</td>
+		</tr>
+	</tbody>
+</table>
+<h3>NetworkPolicy</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>networkPolicy:<br>&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Enable NetworkPolicy resources for the namespace. When enabled, a default-deny-all baseline policy is applied first; all other policies below are additive allow-rules on top of it. IMPORTANT: Your CNI plugin must support NetworkPolicy enforcement (e.g. Cilium, Azure CNI with policy). Flannel does NOT enforce network policies.</td>
+		</tr>
+		<tr>
+			<td>networkPolicy:<br>&nbsp;&nbsp;gatewayNamespace</td>
+			<td>string</td>
+			<td><pre lang="json">"traefik"
+</pre></td>
+			<td>Name of the gateway API namespace. The label kubernetes.io/metadata.name=&lt;value&gt; must exist on that namespace (it is set automatically by Kubernetes >= 1.21).</td>
+		</tr>
+		<tr>
+			<td>networkPolicy:<br>&nbsp;&nbsp;kubeSystemNamespace</td>
+			<td>string</td>
+			<td><pre lang="json">"kube-system"
+</pre></td>
+			<td>Name of the kube-system namespace.</td>
+		</tr>
+		<tr>
+			<td>networkPolicy:<br>&nbsp;&nbsp;monitoringNamespace</td>
+			<td>string</td>
+			<td><pre lang="json">"monitoring"
+</pre></td>
+			<td>Name of the monitoring namespace.</td>
+		</tr>
+	</tbody>
+</table>
+<h3>Embedded RabbitMQ server </h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;containerSecurityContext:<br>&nbsp;&nbsp;&nbsp;&nbsp;seccompProfile:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;type</td>
+			<td>string</td>
+			<td><pre lang="json">"RuntimeDefault"
+</pre></td>
+			<td>Seccomp profile</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;definitions:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable loading of RabbitMQ definitions (e.g., queues, exchanges, bindings) from a Kubernetes secret.</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;definitions:<br>&nbsp;&nbsp;&nbsp;&nbsp;existingSecret</td>
+			<td>string</td>
+			<td><pre lang="json">"rabbitmq-definition"
+</pre></td>
+			<td>The name of the existing Kubernetes secret that contains the RabbitMQ definitions in JSON format.  This secret should be created separately and should contain a key with the RabbitMQ definitions.</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;definitions:<br>&nbsp;&nbsp;&nbsp;&nbsp;existingSecretKey</td>
+			<td>string</td>
+			<td><pre lang="json">"defs.json"
+</pre></td>
+			<td>The key within the Kubernetes secret that contains the RabbitMQ definitions in JSON format. </td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to deploy an RabbitMQ server into the same namespace Set this to false if you already have a centrally managed RabbitMQ server somewhere else</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;gatewayAPI:<br>&nbsp;&nbsp;&nbsp;&nbsp;httpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Enable Gateway API HTTPRoute for the RabbitMQ server</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;gatewayAPI:<br>&nbsp;&nbsp;&nbsp;&nbsp;httpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hostnames</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  "rabbitmq-{{ .Values.global.domainName }}"
+]
+</pre></td>
+			<td>List of hostnames to match for the RabbitMQ server. </td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;gatewayAPI:<br>&nbsp;&nbsp;&nbsp;&nbsp;httpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;parentRefs</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  {
+    "name": "traefik-gateway",
+    "namespace": "traefik",
+    "sectionName": "websecure"
+  }
+]
+</pre></td>
+			<td>References to the parent Gateways this Route is attached to</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;gatewayAPI:<br>&nbsp;&nbsp;&nbsp;&nbsp;httpRoute:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rules</td>
+			<td>list</td>
+			<td><pre lang="json">[
+  {
+    "matches": [
+      {
+        "path": {
+          "type": "PathPrefix",
+          "value": "/"
+        }
+      }
+    ]
+  }
+]
+</pre></td>
+			<td>HTTPRoute rules determine how requests are routed to the RabbitMQ server based on specified matches (e.g., path, headers). </td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;global:<br>&nbsp;&nbsp;&nbsp;&nbsp;imagePullSecrets</td>
+			<td>list</td>
+			<td><pre lang="json">[]
+</pre></td>
+			<td>The image pull secrets for the RabbitMQ server container.</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;global:<br>&nbsp;&nbsp;&nbsp;&nbsp;imageRegistry</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The image container registry for the RabbitMQ server container.</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;image</td>
+			<td>object</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The RabbitMQ image configuration</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;imagePullPolicy</td>
+			<td>string</td>
+			<td><pre lang="json">"IfNotPresent"
+</pre></td>
+			<td>The image pull policy. Allowed values are IfNotPresent, Always, or Never</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;registry</td>
+			<td>string</td>
+			<td><pre lang="json">"dhi.io"
+</pre></td>
+			<td>The container registry url</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;repository</td>
+			<td>string</td>
+			<td><pre lang="json">"rabbitmq"
+</pre></td>
+			<td>The container image repository path</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;tag</td>
+			<td>string</td>
+			<td><pre lang="json">"4.x.x"
+</pre></td>
+			<td>The image tag</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;ingress:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable or disable the creation of an Ingress resource for the RabbitMQ server.</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;initContainer:<br>&nbsp;&nbsp;&nbsp;&nbsp;image</td>
+			<td>object</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The init container image configuration that sets the correct permissions on the RabbitMQ data volume</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;initContainer:<br>&nbsp;&nbsp;&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pullPolicy</td>
+			<td>string</td>
+			<td><pre lang="json">"IfNotPresent"
+</pre></td>
+			<td>The image pull policy. Allowed values are IfNotPresent, Always, or Never</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;initContainer:<br>&nbsp;&nbsp;&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;registry</td>
+			<td>string</td>
+			<td><pre lang="json">"dhi.io"
+</pre></td>
+			<td>The container registry url</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;initContainer:<br>&nbsp;&nbsp;&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;repository</td>
+			<td>string</td>
+			<td><pre lang="json">"busybox"
+</pre></td>
+			<td>The container image repository path</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;initContainer:<br>&nbsp;&nbsp;&nbsp;&nbsp;image:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;tag</td>
+			<td>string</td>
+			<td><pre lang="json">"1.x.x"
+</pre></td>
+			<td>The image tag</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;metrics:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable the collection of metrics from the RabbitMQ server.</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;metrics:<br>&nbsp;&nbsp;&nbsp;&nbsp;serviceMonitor:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable the creation of a ServiceMonitor resource for Prometheus to scrape RabbitMQ metrics.</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;metrics:<br>&nbsp;&nbsp;&nbsp;&nbsp;serviceMonitor:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;labels:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;monitoring</td>
+			<td>string</td>
+			<td><pre lang="json">"prometheus"
+</pre></td>
+			<td>Labels to add to the ServiceMonitor. Must include 'monitoring: prometheus' for the Prometheus operator to discover it.</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;podSecurityContext:<br>&nbsp;&nbsp;&nbsp;&nbsp;seccompProfile:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;type</td>
+			<td>string</td>
+			<td><pre lang="json">"RuntimeDefault"
+</pre></td>
+			<td>Seccomp profile</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;resources:<br>&nbsp;&nbsp;&nbsp;&nbsp;limits</td>
+			<td>object</td>
+			<td><pre lang="json">{
+  "memory": "2Gi"
+}
+</pre></td>
+			<td>Specify minimum and maximum resources for the RabbitMQ Server. See https://www.rabbitmq.com/blog/2020/08/10/deploying-rabbitmq-to-kubernetes-whats-involved#resource-usage-and-limits for further information.</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;resources:<br>&nbsp;&nbsp;&nbsp;&nbsp;limits:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;memory</td>
+			<td>string</td>
+			<td><pre lang="json">"2Gi"
+</pre></td>
+			<td>The maximum memory resources</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;resources:<br>&nbsp;&nbsp;&nbsp;&nbsp;requests:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cpu</td>
+			<td>string</td>
+			<td><pre lang="json">"100m"
+</pre></td>
+			<td>The minimum vCPU resources</td>
+		</tr>
+		<tr>
+			<td>rabbitmq:<br>&nbsp;&nbsp;resources:<br>&nbsp;&nbsp;&nbsp;&nbsp;requests:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;memory</td>
+			<td>string</td>
+			<td><pre lang="json">"2Gi"
+</pre></td>
+			<td>The minimum memory resources</td>
+		</tr>
+	</tbody>
+</table>
+<h3>PiWeb Server resource configuration</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>resources:<br>&nbsp;&nbsp;limits</td>
+			<td>object</td>
+			<td><pre lang="json">{
+  "memory": "14Gi"
+}
+</pre></td>
+			<td>Specify minimum and maximum resources for the PiWeb Server. See also tech guide for recommended PiWeb Server system requirements:  https://techguide.zeiss.com/en/zeiss-piweb-2026r1/article/software_requirements_piweb.html</td>
+		</tr>
+		<tr>
+			<td>resources:<br>&nbsp;&nbsp;limits:<br>&nbsp;&nbsp;&nbsp;&nbsp;memory</td>
+			<td>string</td>
+			<td><pre lang="json">"14Gi"
+</pre></td>
+			<td>The maximum memory resources</td>
+		</tr>
+		<tr>
+			<td>resources:<br>&nbsp;&nbsp;requests:<br>&nbsp;&nbsp;&nbsp;&nbsp;cpu</td>
+			<td>string</td>
+			<td><pre lang="json">"500m"
+</pre></td>
+			<td>The minimum vCPU resources</td>
+		</tr>
+		<tr>
+			<td>resources:<br>&nbsp;&nbsp;requests:<br>&nbsp;&nbsp;&nbsp;&nbsp;memory</td>
+			<td>string</td>
+			<td><pre lang="json">"1Gi"
+</pre></td>
+			<td>The minimum memory resources</td>
+		</tr>
+	</tbody>
+</table>
+<h3>PiWeb Server configuration</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;access</td>
+			<td>string</td>
+			<td><pre lang="json">"full"
+</pre></td>
+			<td>Defines whether users can modify database content according to their permissions. Can be either 'full' or 'readonly'</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;additionalData:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;whitelist:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>A flag to enable or disable the additional data whitelist.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;additionalData:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;whitelist:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;entries</td>
+			<td>string</td>
+			<td><code>&#34;*.dslx;<br> *.dssx;<br> *.importoptions;<br> *.json;<br> *.log;<br> *.logx;<br> *.meshmodel;<br> *.pltx;<br> *.prpx;<br> *.settings;<br> *.volx&#34;</code></td>
+			<td>Allowed additional data filenames are restricted by the given whitelist.  Wildcards (? and *) can be used. </td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;cors:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;allowedOrigins</td>
+			<td>string</td>
+			<td><pre lang="json">"*"
+</pre></td>
+			<td>Allowed origins for CORS requests.  Sets the HTTP header "Access-Control-Allow-Origin". Should be a comma-separated list of allowed origins or * to allow all origins.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;cors:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable or disable CORS support in the PiWeb Server.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;cors:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;method</td>
+			<td>string</td>
+			<td><pre lang="json">"Get"
+</pre></td>
+			<td>Allowed origins for CORS requests.  Can be either 'Get' or 'All' Get - Restrict the HTTP header "Access-Control-Allow-Methods" to GET requests.  All - No restriction to the HTTP header "Access-Control-Allow-Methods". All HTTP methods are allowed.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;deletePartsWithMeasurements</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>If true, parts with measurement data can be deleted. False otherwise.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;inboundProxy:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable inbound proxy support.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;inboundProxy:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;forwardedHeaders</td>
+			<td>string</td>
+			<td><pre lang="json">"XForwardedProto"
+</pre></td>
+			<td>Specifies a comma-separated list of X-Forwarded headers to determine the original client IP, protocol, host or prefix. Can be either 'None', 'XForwardedFor', 'XForwardedHost', 'XForwardedProto', 'XForwardedPrefix' or 'All'</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;inboundProxy:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;knownProxies</td>
+			<td>string</td>
+			<td><pre lang="json">"::/0,0.0.0.0/0"
+</pre></td>
+			<td>Specifies a comma-separated list of allowed IP addresses and/or IP network addresses (in CIDR notation) for the inbound proxy. The default setting allows all IP addresses. Change it to the address of your inbound proxy to be more secure. </td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;outboundProxy:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>IP address or CIDR range of the proxy endpoint, used to allow the required egress traffic when `networkPolicy.enabled` is true.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;outboundProxy:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable or disable the outbound HTTP(S) proxy for the PiWeb server.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;outboundProxy:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;httpProxy</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The proxy URL used for outgoing HTTP requests. Sets the HTTP_PROXY/http_proxy environment variables.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;outboundProxy:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;httpsProxy</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The proxy URL used for outgoing HTTPS requests. Sets the HTTPS_PROXY/https_proxy environment variables.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;outboundProxy:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;noProxy</td>
+			<td>string</td>
+			<td><pre lang="json">"localhost,127.0.0.1,.svc,.svc.cluster.local"
+</pre></td>
+			<td>Comma-separated list of hosts, domains and/or CIDR ranges that should bypass the proxy. Sets the NO_PROXY/no_proxy environment variables. Make sure to include the in-cluster service domains so that traffic to RabbitMQ, Keycloak, etc. is not routed through the proxy.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;outboundProxy:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;port</td>
+			<td>int</td>
+			<td><pre lang="json">8080
+</pre></td>
+			<td>TCP port of the proxy endpoint, used to allow the required egress traffic when `networkPolicy.enabled` is true.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;advanced:<br>&nbsp;&nbsp;&nbsp;&nbsp;versioning</td>
+			<td>string</td>
+			<td><pre lang="json">"Off"
+</pre></td>
+			<td>Defines how changes to the inspection plan are versioned Can be either 'Off', 'On' or 'Client' Off - Versioning is disabled by the server. The client cannot control versioning. On - Versioning is enabled by the server. The client cannot control versioning. Client - Versioning can be controlled by the client application for each inspection plan update.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;authentication</td>
+			<td>string</td>
+			<td><pre lang="json">"basic,oidc"
+</pre></td>
+			<td>A comma separated list of the authentication modes the PiWeb Server should use.  Can be 'oidc', 'basic' or 'none'.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;defaultGroup</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The default PiWeb group to assign to new users.  Use 'ROLE_ADMINISTRATOR' for initial or recovery administrator access.  Only applied if authentication is 'oidc' or userAdministration is 'ldap'.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap</td>
+			<td>object</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>In case of userAdministration 'ldap' was set, this section configures the LDAP connection.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;attrDescription</td>
+			<td>string</td>
+			<td><pre lang="json">"description"
+</pre></td>
+			<td>LDAP attribute for the user description</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;attrDisplayName</td>
+			<td>string</td>
+			<td><pre lang="json">"cn"
+</pre></td>
+			<td>LDAP attribute for the user display name</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;attrMail</td>
+			<td>string</td>
+			<td><pre lang="json">"mail"
+</pre></td>
+			<td>LDAP attribute for the user email address</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;attrRoles</td>
+			<td>string</td>
+			<td><pre lang="json">"memberOf"
+</pre></td>
+			<td>LDAP attribute for the user roles</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;attrRolesRegex</td>
+			<td>string</td>
+			<td><pre lang="json">"CN=([^,]+)"
+</pre></td>
+			<td>Regex for postprocessing the role values, defaults to regex extracting the first CN part of group DNs</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;attrThumbnailPhoto</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>LDAP attribute for the user thumbnail photo. An empty value means to not use any thumbnail photo</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;attrUserName</td>
+			<td>string</td>
+			<td><pre lang="json">"sAMAccountName"
+</pre></td>
+			<td>LDAP attribute for the user name</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;baseDN</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The base DN to use when querying for users to synchronize.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>CIDR of the LDAP server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hostname</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The hostname of the LDAP server to connect to using simple bind auth.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;password</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The password to authenticate on the LDAP server.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;port</td>
+			<td>int</td>
+			<td><pre lang="json">636
+</pre></td>
+			<td>The TCP port of the LDAP server.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;tls</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag which indicates to use tls or not.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;userFilter</td>
+			<td>string</td>
+			<td><pre lang="json">"objectClass=user"
+</pre></td>
+			<td>LDAP filter to use when querying for users to synchronize, recommended to use an access group</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;ldap:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;username</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The username to authenticate on the LDAP server.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc</td>
+			<td>object</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>In case of authentication 'oidc' was set, this section configures the OIDC authentication and user mapping.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;additionalEndpointBaseAddresses</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>Additional endpoint base addresses to add to the OIDC metadata, e.g. for custom userinfo or introspection endpoints.  Should be a semicolon-separated list of base URLs.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;browserClient:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;id</td>
+			<td>string</td>
+			<td><pre lang="json">"9dea0b08-987e-4018-836a-fd610e64a967"
+</pre></td>
+			<td>The client ID to use for OIDC authentication in the browser client as registered in the OIDC provider.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;browserClient:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;scopes</td>
+			<td>string</td>
+			<td><pre lang="json">"openid profile email"
+</pre></td>
+			<td>The scopes to request for the PiWeb browser client from the OIDC provider. Adjust if your OIDC provider uses different scopes or if you need additional scopes for your use case.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;compatibilityClient:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;id</td>
+			<td>string</td>
+			<td><pre lang="json">"afbb7954-9d2a-4e10-bf24-c8616258fed4"
+</pre></td>
+			<td>The client ID to use for OIDC authentication in the compatibility browser client as registered in the OIDC provider.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;compatibilityClient:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;scopes</td>
+			<td>string</td>
+			<td><pre lang="json">"openid profile email"
+</pre></td>
+			<td>The scopes to request for the PiWeb browser client (compatibility mode) from the OIDC provider. Adjust if your OIDC provider uses different scopes or if you need additional scopes for your use case.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;descriptionClaim</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The claim to use for the user description. An empty values means that no description is used.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;desktopClient:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;id</td>
+			<td>string</td>
+			<td><pre lang="json">"f1ddf74a-7ed1-4963-ab60-a1138a089791"
+</pre></td>
+			<td>The client ID to use for OIDC authentication in the Desktop clients as registered in the OIDC provider.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;desktopClient:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;scopes</td>
+			<td>string</td>
+			<td><pre lang="json">"openid profile email offline_access"
+</pre></td>
+			<td>The scopes to request for the PiWeb desktop clients from the OIDC provider. Adjust if your OIDC provider uses different scopes or if you need additional scopes for your use case.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;directoryUserMappingAttribute</td>
+			<td>string</td>
+			<td><pre lang="json">"objectGUID"
+</pre></td>
+			<td>The user directory attribute to use for mapping users against a user directory (e.g. LDAP). Choose an attribute that is unique, stable and not reused. Ensure that the values match the values of the OIDC provider. Only applied if userAdministration is 'ldap'. </td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;externalAuthority</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The authority URL of the OIDC provider. If Keycloak is enabled, defaults to the Keycloak server deployed with this chart.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;externalAuthorityCidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>CIDR of the OIDC provider. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;externalAuthorityPort</td>
+			<td>int</td>
+			<td><pre lang="json">8080
+</pre></td>
+			<td>The port for the authority of the OIDC provider.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;idClaim</td>
+			<td>string</td>
+			<td><pre lang="json">"sub"
+</pre></td>
+			<td>The claim to use for the user ID. Choose a claim that is unique, stable and not reused.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;includeUserInfoEndpointData</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>If enabled, the PiWeb Server will call the OIDC provider's user information endpoint after successful  authentication to retrieve additional user information and include it in the authentication response.  This can be useful if the OIDC provider does not include all necessary user information in the ID token  or if you want to retrieve additional information from the user info endpoint.  However, enabling this can add additional overhead to the authentication process,  so it is recommended to only enable it if necessary.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;introspectionCacheLifetime</td>
+			<td>string</td>
+			<td><pre lang="json">"01:00:00"
+</pre></td>
+			<td>The cache lifetime for token introspection results. Must not be empty.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;introspectionPassword</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The client secret to use for token introspection.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;introspectionUsername</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The client ID to use for token introspection if enabled.  An empty value means that the introspection endpoint will be called without client authentication.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;isTokenIntrospectionEnabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable introspection for OIDC tokens.  If enabled, the PiWeb Server will introspect the OIDC tokens to validate them and to retrieve the user information.  This can be useful if the OIDC provider does not use JWT tokens but opaque tokens or if you want to validate  the token against the OIDC provider's token introspection endpoint.  However, enabling this can add additional overhead to the authentication process,  so it is recommended to only enable it if necessary.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;mailClaim</td>
+			<td>string</td>
+			<td><pre lang="json">"email"
+</pre></td>
+			<td>The claim to use for the user email.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;nameClaim</td>
+			<td>string</td>
+			<td><pre lang="json">"name"
+</pre></td>
+			<td>The claim to use for the user name.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;photoClaim</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The claim to use for the user photo. An empty value means that no photo is used.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rolesClaim</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The claim to use for the user roles. An empty value means that no roles from the OIDC provider are used.  Choose a claim that contains the user's roles or groups.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rolesClaimRegex</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>A regex to extract the role names from the roles claim values. An empty value means that the claim values are used as role names without postprocessing. Only applied if rolesClaim is set.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rolesFilter</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>A semicolon-separated list of role names (after applying the rolesClaimRegex if specified)  that must be present in the OIDC token for the authentication to be successful.  An empty value means that no role is required.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;userIdClaim</td>
+			<td>string</td>
+			<td><pre lang="json">"sub"
+</pre></td>
+			<td>The claim to use for the user name. Choose a claim that is unique, stable and not reused.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;validAudiences</td>
+			<td>string</td>
+			<td><pre lang="json">"https://{{ .Values.global.domainName }}"
+</pre></td>
+			<td>A semicolon separated list for additional valid audiences in the OIDC tokens.  If empty, only the client id values above are valid.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;oidc:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;validExternalTokenIssuer</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>Additional valid issuers of the OIDC tokens. If empty, only the authority URL is valid.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;syncInterval</td>
+			<td>int</td>
+			<td><pre lang="json">60
+</pre></td>
+			<td>Synchronization interval in minutes.  Only applied if authentication is 'oidc' or userAdministration is 'ldap'.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;authentication:<br>&nbsp;&nbsp;&nbsp;&nbsp;userAdministration</td>
+			<td>string</td>
+			<td><pre lang="json">"builtIn"
+</pre></td>
+			<td>Specify the user directory type or deactivate authentication and user directory. Can be 'public', 'builtIn' or 'ldap'.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;cache:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable the PiWeb Server cache. </td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;cache:<br>&nbsp;&nbsp;&nbsp;&nbsp;sizeLimit</td>
+			<td>int</td>
+			<td><pre lang="json">2147483648
+</pre></td>
+			<td>The size limit for the in-memory cache in bytes. Default is 2GB.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;cache:<br>&nbsp;&nbsp;&nbsp;&nbsp;type</td>
+			<td>string</td>
+			<td><pre lang="json">"InMemory"
+</pre></td>
+			<td>The cache type. Currently, only 'InMemory' is supported.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;cidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>CIDR of the MSSQL server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;connectionString</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The full mssql connection string used by the PiWeb Server.  If specified, it overrides the other database settings below and is used as is.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;host</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The host name of the MSSQL Server. Used if connectionString is not specified.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;name</td>
+			<td>string</td>
+			<td><pre lang="json">"piweb"
+</pre></td>
+			<td>The database name within the MSSQL Server. Used if connectionString is not specified.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;password</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The user password for the database user. Used if connectionString is not specified.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;port</td>
+			<td>int</td>
+			<td><pre lang="json">1433
+</pre></td>
+			<td>The port number of the MSSQL Server. Used if connectionString is not specified.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;trustServerCertificate</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable or disable TLS certificate validation for the database connection. Set to true is not recommended for production.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;database:<br>&nbsp;&nbsp;&nbsp;&nbsp;username</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The username for the database user. Used if connectionString is not specified.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;email:<br>&nbsp;&nbsp;&nbsp;&nbsp;cidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>CIDR of the SMTP server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;email:<br>&nbsp;&nbsp;&nbsp;&nbsp;emailSender</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The sender address when sending mails</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;email:<br>&nbsp;&nbsp;&nbsp;&nbsp;enableSsl</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag indicating whether the communication with the SMTP server has to be secured using SSL</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;email:<br>&nbsp;&nbsp;&nbsp;&nbsp;password</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The password used to authenticate against the SMTP server</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;email:<br>&nbsp;&nbsp;&nbsp;&nbsp;serverName</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The hostname of the SMTP server used to send emails (e.g. for notifications or password resets)</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;email:<br>&nbsp;&nbsp;&nbsp;&nbsp;serverPort</td>
+			<td>int</td>
+			<td><pre lang="json">587
+</pre></td>
+			<td>The port of the SMTP server</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;email:<br>&nbsp;&nbsp;&nbsp;&nbsp;timeout</td>
+			<td>int</td>
+			<td><pre lang="json">100000
+</pre></td>
+			<td>The timeout in milliseconds for the SMTP server connection</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;email:<br>&nbsp;&nbsp;&nbsp;&nbsp;username</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The username used to authenticate against the SMTP server</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;auditLog:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to de-/activate the 'Audit Log' feature</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;auditLog:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;inspectionPlanActions</td>
+			<td>string</td>
+			<td><pre lang="json">"Create,Delete,Update,Move,Rename"
+</pre></td>
+			<td>Comma-separated list of inspection plan actions to record Can be 'None', 'Create', 'Delete', 'Update' or 'Rename'</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;auditLog:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;inspectionPlanAttributeSelectionMode</td>
+			<td>string</td>
+			<td><pre lang="json">"All"
+</pre></td>
+			<td>Inspection plan attribute selection mode Can be either 'All', 'None', 'Included' or 'Excluded'</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;auditLog:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;inspectionPlanAttributes</td>
+			<td>list</td>
+			<td><pre lang="json">[]
+</pre></td>
+			<td>Comma-separated list of Inspection plan attribute IDs used by the configured selection mode</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;auditLog:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;measurementActions</td>
+			<td>string</td>
+			<td><pre lang="json">"Create,Delete,Update"
+</pre></td>
+			<td>Comma-separated list of measurement actions to record Can be 'Create', 'Delete' or 'Update'</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;auditLog:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;measurementAttributeSelectionMode</td>
+			<td>string</td>
+			<td><pre lang="json">"All"
+</pre></td>
+			<td>Measurement attribute selection mode Can be either 'All', 'None', 'Included' or 'Excluded'</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;auditLog:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;measurementAttributes</td>
+			<td>list</td>
+			<td><pre lang="json">[]
+</pre></td>
+			<td>Comma-separated list of Measurement attribute IDs used by the configured selection mode</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;auditLog:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rawDataActions</td>
+			<td>string</td>
+			<td><pre lang="json">"Create,Delete,Update,Rename"
+</pre></td>
+			<td>Comma-separated list of raw data actions to record Can be 'None', 'Create', 'Delete', 'Update' or 'Rename'</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;auditLog:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;securityActions</td>
+			<td>string</td>
+			<td><pre lang="json">"Create,Delete,Update,Rename"
+</pre></td>
+			<td>Comma-separated list of security actions to record Can be 'None', 'Create', 'Delete', 'Update' or 'Rename'</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;events:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to de-/activate the 'Events' feature</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;jobEngine:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to de-/activate the 'Job management' feature</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;jobEngine:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;syncJob:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>IP address or CIDR range of the target PiWeb server which is configured in the synchronization job. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;jobEngine:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;syncJob:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;port</td>
+			<td>int</td>
+			<td><pre lang="json">443
+</pre></td>
+			<td>TCP port of the target PiWeb server which is configured in the synchronization job.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;messageQueueExtension:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to de-/activate the 'Message queue extension' feature</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;notification:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to de-/activate the 'Notifications' feature</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;qmes:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;activityApiCacheExpiration</td>
+			<td>string</td>
+			<td><pre lang="json">"00:01:00"
+</pre></td>
+			<td>The cache expiration that is applied to responses from the Quality-MES activity API proxy.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;qmes:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;activityApiUrl</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The complete URL of the Quality-MES activity API.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;qmes:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;baseAddress</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The base address of the Quality-MES instance.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;qmes:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;clientId</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The client id for the Quality-MES activity API. Only the OIDC client credential flow is supported.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;qmes:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;clientSecret</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The client secret for the Quality-MES activity API. Only the OIDC client credential flow is supported.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;qmes:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to de-/activate the 'Quality-MES' feature If you haven't purchased ZEISS Quality-MES, the feature should be disabled.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;qmes:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;externalAuthority</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The URL of the OIDC identity provider used by Quality-MES.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;reportExtensions:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable custom plot and variable extensions in the PiWeb Monitor browser client. Only enable this if you trust all report sources.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;reportManagement:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to de-/activate the 'Report Management' feature</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;reportManagement:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;resourcePolicy</td>
+			<td>string</td>
+			<td><pre lang="json">"keep"
+</pre></td>
+			<td>Leaving it empty will delete PVCs after the chart deleted</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;features:<br>&nbsp;&nbsp;&nbsp;&nbsp;reportManagement:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;volumeSize</td>
+			<td>string</td>
+			<td><pre lang="json">"10Gi"
+</pre></td>
+			<td>The size of the private volume claim where reports are persisted</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The IPv4 CIDR for the alternative license server egress rule. Use x.x.x.x/32 for a single IP. Required when network policies are enabled and license delegation uses an alternative server.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;consumptionTimeout</td>
+			<td>int</td>
+			<td><pre lang="json">10
+</pre></td>
+			<td>The timeout in seconds for consuming a license feature. Set to 0 to disable the consumption timeout.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable or disable the delegation of the PiWeb Server license to another PiWeb Server.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hasAlternativeLicenseServer</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Whether an alternative license server is used.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;isAlternativeLicenseServer</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Whether the current server is the alternative license server.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;isLockingEnabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Whether license operations are synchronized by a process-wide lock.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;licenseExpirationCheckInterval</td>
+			<td>string</td>
+			<td><pre lang="json">"7.00:00:00"
+</pre></td>
+			<td>The period of time after which the server checks whether licenses are about to expire. Default is 3 days.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;licenseExpirationLeadTime</td>
+			<td>string</td>
+			<td><pre lang="json">"30.00:00:00"
+</pre></td>
+			<td>The maximum period of time until a license expires so that it is taken into account. Default is 30 days.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;licenseExpirationMailEnabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable whether an email will be sent before a license expires, taking licenseExpirationCheckInterval and licenseExpirationLeadTime into account.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;licenseMissingBufferTime</td>
+			<td>string</td>
+			<td><pre lang="json">"1.00:00:00"
+</pre></td>
+			<td>The period of time during which missing licenses are collected until an email is sent. Default is 1 hour.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;licenseMissingMailEnabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>A value indicating whether an email will be sent if a license consumption fails because no free license is available.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;password</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The password to authenticate this server on the alternative license server if configured (see hasAlternativeLicenseServer). Otherwise, set the password for this server as alternative license server if configured (see isAlternativeLicenseServer).</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;port</td>
+			<td>int</td>
+			<td><pre lang="json">443
+</pre></td>
+			<td>The destination TCP port for the alternative license server egress rule. Keep this aligned with the port in serverUrl.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;delegation:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;serverUrl</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The URL of an alternative PiWeb Server to which the license check is delegated.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;licensing:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to enable or disable the PiWeb Server licensing job deployment. Set this to true for the initial deployment or after a major server update if you want to install a PiWeb Server license. Can be false if the PiWeb Server license is already installed.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;messaging:<br>&nbsp;&nbsp;&nbsp;&nbsp;rabbitMq:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cidr</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>CIDR of the RabbitMQ server. Can be IPv4 or IPv6. Use x.x.x.x/32 for a single IP. Only required if network policies are enabled.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;messaging:<br>&nbsp;&nbsp;&nbsp;&nbsp;rabbitMq:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hostname</td>
+			<td>string</td>
+			<td><pre lang="json">"piweb-rabbitmq"
+</pre></td>
+			<td>The name of the host where the RabbitMQ server is running.  This should match the service name of the RabbitMQ helm chart if deployed within the same namespace.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;messaging:<br>&nbsp;&nbsp;&nbsp;&nbsp;rabbitMq:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;port</td>
+			<td>int</td>
+			<td><pre lang="json">5672
+</pre></td>
+			<td>The port number to connect to the RabbitMQ server.  This should match the service port of the RabbitMQ helm chart if deployed within the same namespace.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;messaging:<br>&nbsp;&nbsp;&nbsp;&nbsp;rabbitMq:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;useTls</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag indicating whether to use TLS for the connection</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;messaging:<br>&nbsp;&nbsp;&nbsp;&nbsp;rabbitMq:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;vHostName</td>
+			<td>string</td>
+			<td><pre lang="json">"PiWeb_VHost"
+</pre></td>
+			<td>The name of the virtual host to connect to.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;messaging:<br>&nbsp;&nbsp;&nbsp;&nbsp;rabbitMq:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;validateCertificates</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Only relevant if useTls is true. Should be false if using self-signed certificates.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;name</td>
+			<td>string</td>
+			<td><pre lang="json">"PiWeb Supplier Server"
+</pre></td>
+			<td>The name of the PiWeb Server</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;notifications:<br>&nbsp;&nbsp;&nbsp;&nbsp;suppressExtensionsWarning</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Suppress the warning shown when report extensions are loaded in the browser client.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;qdbImport:<br>&nbsp;&nbsp;&nbsp;&nbsp;configMapName</td>
+			<td>string</td>
+			<td><pre lang="json">"qdb-import-config"
+</pre></td>
+			<td>The name of the Kubernetes ConfigMap that contains the QDB file.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;qdbImport:<br>&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to de-/activate QDB import before starting the PiWeb Server.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;qdbImport:<br>&nbsp;&nbsp;&nbsp;&nbsp;fileName</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The name of the QDB file to import from the ConfigMap.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;telemetry:<br>&nbsp;&nbsp;&nbsp;&nbsp;debugLogging:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to enable or disable debug logging for database functions in the server log.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;telemetry:<br>&nbsp;&nbsp;&nbsp;&nbsp;log4net:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Flag to de-/activate the log4net provider. The log4net logging provider is only responsible to log onto the console output. Use this logger if your telemetry infrastructure gathers LOG's from POD's. Those logs have a non-structured format. Usually false if otel is enabled.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;telemetry:<br>&nbsp;&nbsp;&nbsp;&nbsp;otel:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;enabled</td>
+			<td>bool</td>
+			<td><pre lang="json">false
+</pre></td>
+			<td>Flag to de-/activate the openTelemetry provider. The openTelemetry provider is responsible to export logs, metrics and traces to a configurable endpoint using the open telemetry protocol (OTLP).</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;telemetry:<br>&nbsp;&nbsp;&nbsp;&nbsp;otel:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;endpoint</td>
+			<td>string</td>
+			<td><pre lang="json">"http://otel-collector.svc.cluster.local:4317/"
+</pre></td>
+			<td>The endpoint to push telemetry data to.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;telemetry:<br>&nbsp;&nbsp;&nbsp;&nbsp;otel:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;protocol</td>
+			<td>string</td>
+			<td><pre lang="json">"grpc"
+</pre></td>
+			<td>The communication protocol. Can be either 'grpc' or 'http'.</td>
+		</tr>
+		<tr>
+			<td>serverConfig:<br>&nbsp;&nbsp;trustedCaCertificates</td>
+			<td>list</td>
+			<td><pre lang="json">[]
+</pre></td>
+			<td>Additional trusted CA certificates in PEM format that are added to the PiWeb Server container trust store.</td>
+		</tr>
+	</tbody>
+</table>
+<h3>Service configuration</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>service:<br>&nbsp;&nbsp;licensingPort</td>
+			<td>int</td>
+			<td><pre lang="json">8081
+</pre></td>
+			<td>The PiWeb Server licensing port</td>
+		</tr>
+		<tr>
+			<td>service:<br>&nbsp;&nbsp;serverPort</td>
+			<td>int</td>
+			<td><pre lang="json">8080
+</pre></td>
+			<td>The PiWeb Server port</td>
+		</tr>
+		<tr>
+			<td>service:<br>&nbsp;&nbsp;type</td>
+			<td>string</td>
+			<td><pre lang="json">"ClusterIP"
+</pre></td>
+			<td>The PiWeb Server service type</td>
+		</tr>
+	</tbody>
+</table>
+<h3>Service Account</h3>
+<table>
+	<thead>
+		<th>Key</th>
+		<th>Type</th>
+		<th>Default</th>
+		<th>Description</th>
+	</thead>
+	<tbody>
+		<tr>
+			<td>serviceAccount:<br>&nbsp;&nbsp;annotations</td>
+			<td>object</td>
+			<td><pre lang="json">{}
+</pre></td>
+			<td>Annotations to add to the service account</td>
+		</tr>
+		<tr>
+			<td>serviceAccount:<br>&nbsp;&nbsp;automount</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Automatically mount a ServiceAccount's API credentials Should be true to project the namespace file under /var/run/secrets/kubernetes.io/serviceaccount .</td>
+		</tr>
+		<tr>
+			<td>serviceAccount:<br>&nbsp;&nbsp;create</td>
+			<td>bool</td>
+			<td><pre lang="json">true
+</pre></td>
+			<td>Specifies whether a service account should be created</td>
+		</tr>
+		<tr>
+			<td>serviceAccount:<br>&nbsp;&nbsp;name</td>
+			<td>string</td>
+			<td><pre lang="json">""
+</pre></td>
+			<td>The name of the service account to use. If not set and create is true, a name is generated using the fullname template</td>
+		</tr>
+	</tbody>
+</table>
